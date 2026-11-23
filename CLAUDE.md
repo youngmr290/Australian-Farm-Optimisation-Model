@@ -147,6 +147,9 @@ in, recipes and limitations. Keep it current:
 - See `docs/debugging.rst` for a catalogue of known failure modes (infeasibility from tiny/NaN coefficients,
   stale constraints referencing rebuilt variables, mismatched weight distributions causing livestock to
   drop out of the solution, etc.) before assuming a new bug is novel.
+- Before reviewing or editing `lib/AfoLogic/StockGenerator.py`, read `.claude/stockgenerator_notes.md`
+  (section map, axis order `[t] p a1 e1 b1 n w z i d a0 e0 b0 x y g`, g0 sire/g1 dams/g2 yatf/g3 offs,
+  and patterns that look like bugs but are deliberate).
 
 ### Regrouping into the start LW profiles (`StockFunctions.f1_collapse_pointers` / `f1_collapse`)
 
