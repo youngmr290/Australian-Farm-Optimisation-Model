@@ -8461,7 +8461,8 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
         a3wbe = fun.f_slice(r_wbe_tpdams, a3_wt_slc, default=0)
         a4wbe = fun.f_slice(r_wbe_tpdams, a4_wt_slc, default=0)
         a5wbe = fun.f_slice(r_wbe_tpdams, a5_wt_slc, default=0)
-        awbe = (a2wbe + a3wbe + a4wbe + a5wbe) / 4
+        # awbe = (a2wbe + a3wbe + a4wbe + a5wbe) / 4
+        awbe = a3wbe
         ##Fat mass (kg)
         pfatmass = fun.f_slice(r_fat_tpdams, p_wt_slc, default=0)
         yfatmass = fun.f_slice(r_fat_tpdams, y_wt_slc, default=0)
