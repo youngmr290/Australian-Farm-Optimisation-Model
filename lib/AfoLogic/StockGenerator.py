@@ -288,13 +288,13 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
             energy_k_pi = coefficients_c[j]; j += 1    #fixed coefficient: change in PI (ci[21]) per unit of energy
         energy_p11 = sfun.f1_create_saa_param_p11(w=w, p=p, y=y, h=h, a=a)
         if energy_calibrated:
-            ###EITHER: adult only (EV age stage calibrations) through the p11 saa. Exported folded into a_cg[8&9] & a_ci[21]
-            sen.saa['evg_p11'] = sen.saa['evg_p11'] + energy_k_evg * energy_p11
-            sen.saa['pi_p11'] = sen.saa['pi_p11'] + energy_k_pi * energy_p11
-            # ###OR: whole of life (Team calibrations) through the genotype parameters. Exported as saa evg_adj & pi_adj
-            # ###Also changes the birth stage & the pre-loop calcs that use cg_cp & ci_cp (e.g. initial composition)
-            # evg_adj = energy_k_evg * a
-            # pi_adj = energy_k_pi * a
+            # ###EITHER: adult only (EV age stage calibrations) through the p11 saa. Exported folded into a_cg[8&9] & a_ci[21]
+            # sen.saa['evg_p11'] = sen.saa['evg_p11'] + energy_k_evg * energy_p11
+            # sen.saa['pi_p11'] = sen.saa['pi_p11'] + energy_k_pi * energy_p11
+            ###OR: whole of life (Team calibrations) through the genotype parameters. Exported as saa evg_adj & pi_adj
+            ###Also changes the birth stage & the pre-loop calcs that use cg_cp & ci_cp (e.g. initial composition)
+            evg_adj = energy_k_evg * a
+            pi_adj = energy_k_pi * a
 
         #Basal survival, cd[1] parameter
         w = p = y = h = a = None
