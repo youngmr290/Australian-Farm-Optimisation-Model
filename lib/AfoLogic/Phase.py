@@ -1343,8 +1343,15 @@ def f1_rot_fert_emissions(r_vals):
     fert_propn_urea_n1 = uinp.general['i_fert_info_n1']['propn of N that is urea']
     fert_propn_urea_k_n = a_ferttype_k_n.replace(fert_propn_urea_n1)
 
+    # Map the fraction of applied fertiliser N that volatilises by product.
+    fert_frac_gasf_n1 = uinp.general['i_fert_info_n1'].get('FracGASF')
+    fert_frac_gasf_kn = (
+        a_ferttype_k_n.replace(fert_frac_gasf_n1).to_numpy(dtype=float)
+        if fert_frac_gasf_n1 is not None else None
+    )
+
     ##call emission function
-    co2e_fert_kn = efun.f_fert_emissions(fert_nitrogen_propn_k_n, fert_propn_urea_k_n)
+    co2e_fert_kn = efun.f_fert_emissions(fert_nitrogen_propn_k_n, fert_propn_urea_k_n, fert_frac_gasf_kn)
     co2e_fert_k_n = pd.DataFrame(co2e_fert_kn, index=fert_nitrogen_propn_k_n.index, columns=fert_nitrogen_propn_k_n.columns)
     co2e_fert_r_n = co2e_fert_k_n.reindex(pinp.phases_r.iloc[:, -1].values)
     co2e_fert_r_n.index = pinp.phases_r.index  # to match original rotation index

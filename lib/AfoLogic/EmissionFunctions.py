@@ -505,7 +505,7 @@ def f_fuel_emissions(diesel_used):
     return co2_fuel_co2e, ch4_fuel_co2e, n2o_fuel_co2e
 
 
-def f_fert_emissions(fert_nitrogen_propn_k_n, fert_propn_urea_k_n):
+def f_fert_emissions(fert_nitrogen_propn_k_n, fert_propn_urea_k_n, fert_frac_gasf_kn=None):
     '''
     Calculates GHG emissions linked to fertiliser applied to rotation activities, using the methods documented
     in the National Greenhouse Gas Inventory Report.
@@ -521,6 +521,8 @@ def f_fert_emissions(fert_nitrogen_propn_k_n, fert_propn_urea_k_n):
         5. Liming hydrolysis: The lime dissolves to form calcium, bicarbonate, and hydroxide ions.
 
 
+    :param fert_frac_gasf_kn: Fraction of applied fertiliser N volatilised,
+        by land use and fertiliser slot. Older workbooks use the uniform factor.
     :return: emissions (kg co2e) per tonne of fert applied.
     '''
     rainfall_zone = int(pinp.emissions['i_leach_factor']) #0 - <600mm, 1 - >600mm
@@ -547,9 +549,12 @@ def f_fert_emissions(fert_nitrogen_propn_k_n, fert_propn_urea_k_n):
     FracLEACH = uinp.emissions['i_FracLEACH_fert'] #fraction of N lost through leaching and runoff
     n2o_leach_kn = f_n2o_leach_runoff(nitrogen_applied_kn, FracWET, FracLEACH)
 
-    ##atmospheric
-    FracGASM = uinp.emissions['i_FracGASM_fert'] #fraction of animal waste N volatilised
-    n2o_atmospheric_deposition_kn = f_n2o_atmospheric_deposition(nitrogen_applied_kn, ef_atmospheric_dep_fert_k[:,None], FracGASM)
+    ##indirect N2O from atmospheric deposition of volatilised fertiliser N
+    if fert_frac_gasf_kn is None:
+        fert_frac_gasf_kn = uinp.emissions['i_FracGASM_fert']
+    n2o_atmospheric_deposition_kn = f_n2o_atmospheric_deposition(
+        nitrogen_applied_kn, ef_atmospheric_dep_fert_k[:, None], fert_frac_gasf_kn
+    )
 
     ##urea hydrolysis
     Cg_co2 = uinp.emissions['i_cf_co2']  # 44/12 - weight conversion factor of carbon (molecular weight 12) to carbon dioxide (molecular weight 44)
