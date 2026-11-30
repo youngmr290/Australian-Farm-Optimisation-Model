@@ -11,7 +11,7 @@ logging.basicConfig(
     level=logging.WARNING,
     format='%(name)s %(levelname)s: %(message)s'
 )
-afo_handler = logging.StreamHandler()
+afo_handler = logging.StreamHandler(sys.stdout)
 afo_handler.setFormatter(logging.Formatter('%(message)s'))
 afo_logger = logging.getLogger('lib')
 afo_logger.addHandler(afo_handler)
