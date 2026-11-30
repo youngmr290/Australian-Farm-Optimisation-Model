@@ -171,6 +171,17 @@ def f_methane_reduction(ch4, methane_yield, methane_capture):
     return ch4_adjusted, me_saved
 
 
+def f_sheep_excreta_ef_prp():
+    """Return the direct sheep excreta factor in kg N2O-N per kg excreted N."""
+    climate_zone = pinp.emissions.get('i_sheep_excreta_climate_zone')
+    ef_prp_c2 = uinp.emissions.get('i_sheep_excreta_ef_prp_c')
+    if climate_zone is None or ef_prp_c2 is None:
+        return pinp.emissions['i_sheep_excreta_ef_prp']
+
+    # Climate zone is independent of the fertiliser rainfall and leaching inputs.
+    return ef_prp_c2[int(climate_zone)]  # 0 = dry, 1 = wet
+
+
 def f_stock_n2o_feed_nir(intake, cp):
     '''
     Calculates the component of livestock nitrous oxide emissions linked to feed activities, using the methods documented
@@ -208,7 +219,7 @@ def f_stock_n2o_feed_nir(intake, cp):
 
     '''
     ##inputs
-    ef_prp = pinp.emissions['i_sheep_excreta_ef_prp'] #the direct emission factor for dung and urine deposited on pasture, range and paddock (kg N2O-N per kg excreted N).
+    ef_prp = f_sheep_excreta_ef_prp()
     cg_n2o = uinp.emissions['i_cf_n2o']  # 44/28 - weight conversion factor of Nitrogen (molecular weight 28) to Nitrous oxide (molecular weight 44)
     EF_atmos_deposition = uinp.emissions['i_ef_atmos_deposition_manure'] #emision factor for atmospheric deposition of animal waste on non-irrigated pastures.
     FracGASM = uinp.emissions['i_FracGASM_manure'] #fraction of animal waste N volatilised
@@ -278,7 +289,7 @@ def f_stock_n2o_animal_nir(cl, cg, d_cfw, d_muscle, d_viscera, mp=0, mc=0):
 
     '''
     ##inputs
-    ef_prp = pinp.emissions['i_sheep_excreta_ef_prp']
+    ef_prp = f_sheep_excreta_ef_prp()
     cg_n2o = uinp.emissions['i_cf_n2o']  # 44/28 - weight conversion factor of Nitrogen (molecular weight 28) to Nitrous oxide (molecular weight 44)
     EF_atmos_deposition = uinp.emissions['i_ef_atmos_deposition_manure'] #emision factor for atmospheric deposition of animal waste on non-irrigated pastures.
     FracGASM = uinp.emissions['i_FracGASM_manure'] #fraction of animal waste N volatilised
@@ -525,7 +536,9 @@ def f_fert_emissions(fert_nitrogen_propn_k_n, fert_propn_urea_k_n, fert_frac_gas
         by land use and fertiliser slot. Older workbooks use the uniform factor.
     :return: emissions (kg co2e) per tonne of fert applied.
     '''
-    rainfall_zone = int(pinp.emissions['i_leach_factor']) #0 - <600mm, 1 - >600mm
+    # Use the property rainfall zone for crop fertiliser factors. Older
+    # workbooks used the leaching flag for this lookup.
+    rainfall_zone = int(pinp.emissions.get('i_fert_rainfall_zone', pinp.emissions['i_leach_factor']))
     ef_fert_crop = uinp.emissions['i_ef_fert_crop_r1'][rainfall_zone]
     ef_atmospheric_dep_fert_crop = uinp.emissions['i_ef_atmospheric_dep_fert_crop_r1'][rainfall_zone]
     ef_fert_pas = uinp.emissions['i_ef_fert_pas']
