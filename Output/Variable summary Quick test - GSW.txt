@@ -1,5 +1,5 @@
 Trial: Quick test
-Quick test profit: 509223.95713408693
+Quick test profit: 509223.96698902134
 Variable v_tree_area_l
 Variable v_phase_area
    ('q0', 's0', 'zm0', 'typ', 'AAAA2A1a', 'lmu0') 29.6797
@@ -106,9 +106,9 @@ Variable v_unharvested_yield
 Variable v_hay_made
 Variable v_hay_tobe_made
 Variable v_terminal_wealth
-   ('q0', 's0', 'typ', 'c1_0') 403315.2584
+   ('q0', 's0', 'typ', 'c1_0') 403315.2683
 Variable v_credit
-   ('q0', 's0', 'c1_0', 'zm0', 'typ') 586915.5966
+   ('q0', 's0', 'c1_0', 'zm0', 'typ') 586915.6064
 Variable v_debit
 Variable v_wc_credit
 Variable v_wc_debit
@@ -429,16 +429,16 @@ Variable v_stub_con
    ('q0', 's0', 'typ', 'fp08', 'nv0', 'b', 'g', 'Harv') 4.3456
    ('q0', 's0', 'typ', 'fp08', 'nv1', 'b', 'c', 'Harv') 30.9999
    ('q0', 's0', 'typ', 'fp08', 'nv1', 'b', 'd', 'Harv') 24.5251
-   ('q0', 's0', 'typ', 'fp08', 'nv1', 'b', 'g', 'Harv') 13.8281
+   ('q0', 's0', 'typ', 'fp08', 'nv1', 'b', 'g', 'Harv') 14.6855
    ('q0', 's0', 'typ', 'fp08', 'nv2', 'b', 'b', 'Harv') 20.2799
-   ('q0', 's0', 'typ', 'fp08', 'nv2', 'b', 'g', 'Harv') 0.8574
    ('q0', 's0', 'typ', 'fp08', 'nv3', 'b', 'a', 'Harv') 22.6763
    ('q0', 's0', 'typ', 'fp08', 'nv0', 'l', 'd', 'Graz') 4.7477
    ('q0', 's0', 'typ', 'fp08', 'nv0', 'l', 'e', 'Graz') 12.3224
    ('q0', 's0', 'typ', 'fp08', 'nv0', 'l', 'f', 'Graz') 12.2414
    ('q0', 's0', 'typ', 'fp08', 'nv1', 'l', 'c', 'Graz') 106.0946
    ('q0', 's0', 'typ', 'fp08', 'nv1', 'l', 'd', 'Graz') 8.7595
-   ('q0', 's0', 'typ', 'fp08', 'nv1', 'l', 'g', 'Graz') 3.4318
+   ('q0', 's0', 'typ', 'fp08', 'nv1', 'l', 'g', 'Graz') 2.5744
+   ('q0', 's0', 'typ', 'fp08', 'nv2', 'l', 'g', 'Graz') 0.8574
    ('q0', 's0', 'typ', 'fp08', 'nv3', 'l', 'a', 'Graz') 0.6263
    ('q0', 's0', 'typ', 'fp08', 'nv0', 'rd', 'd', 'Harv') 4.5623
    ('q0', 's0', 'typ', 'fp08', 'nv0', 'rd', 'e', 'Harv') 5.9034

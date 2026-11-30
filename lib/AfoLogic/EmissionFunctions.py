@@ -94,21 +94,31 @@ def f_stock_ch4_feed_nir(intake, dmd):
     The NIR equations for livestock methane emissions are as follows:
     
     - Methane production from enteric fermentation (M): M = I x 0.0188 + 0.00158
-    - Methane production from manure (M): M = I x (1 - DMD) x EFT
+    - Methane production from manure (M): M = I × (1 − DMD + UE) × (1 − A) × B0 × ρ × Σ(MMS_m × MCF_m)
     
     :param intake: dry matter intake
     :param dmd:
     :return:
     '''
     ##inputs
-    temperate_emission_factor = uinp.emissions['i_eft'] #temperate emission factor
+    ash_fraction = uinp.emissions['i_sheep_manure_ash_fraction']
+    urinary_energy_fraction = uinp.emissions['i_sheep_manure_urinary_energy_fraction']
+    b0 = uinp.emissions['i_sheep_manure_b0']
+    methane_density = uinp.emissions['i_ch4_density_kg_m3']
+    mms_lagoon = pinp.emissions['i_sheep_manure_mms_lagoon']
+    mcf_paddock = pinp.emissions['i_sheep_manure_mcf_paddock']
+    mcf_lagoon = pinp.emissions['i_sheep_manure_mcf_lagoon']
 
     ##methan production
     ###Enteric methane production per kg of feed eaten (M): M = I x 0.0188 + 0.00158
     ### note the fixed (0.00158) component is accounted for in the stock part of the equation.
     ch4_enteric = intake * 0.0188
     ###Methane production from manure per kg of feed eaten (M): M = I x (1 - DMD) x EFT
-    ch4_manure = intake * (1 - dmd) * temperate_emission_factor
+    mms_paddock = 1 - mms_lagoon
+    weighted_mcf = mms_paddock * mcf_paddock + mms_lagoon * mcf_lagoon
+    volatile_solids = intake * (1 - dmd + urinary_energy_fraction) * (1 - ash_fraction)
+    ch4_manure = volatile_solids * b0 * methane_density * weighted_mcf
+
     ###total methane
     ch4 = ch4_manure + ch4_enteric
 
@@ -129,7 +139,7 @@ def f_stock_ch4_animal_nir():
     The NIR equations for livestock methane emissions are as follows:
 
     - Methane production from enteric fermentation (M): M = I x 0.0188 + 0.00158
-    - Methane production from manure (M): M = I x (1 - DMD) x EFT
+    - Methane production from manure (M): M = I × (1 − DMD + UE) × (1 − A) × B0 × ρ × Σ(MMS_m × MCF_m)
 
     At the moment milk consumption does not contribute to methane from either enteric fermentation or
     manure decomposition (likely not a big issue since it would be of a small magnitude).
@@ -161,10 +171,10 @@ def f_methane_reduction(ch4, methane_yield, methane_capture):
     return ch4_adjusted, me_saved
 
 
-def f_stock_n2o_feed_nir(intake, dmd, cp):
+def f_stock_n2o_feed_nir(intake, cp):
     '''
     Calculates the component of livestock nitrous oxide emissions linked to feed activities, using the methods documented
-    in the National Greenhouse Gas Inventory Report.
+    in VEERG.
 
     livestock produce nitrous oxide emissions from several exchanges:
 
@@ -175,63 +185,55 @@ def f_stock_n2o_feed_nir(intake, dmd, cp):
         3. runoff and leaching of nitrogen in dung and urine.
 
     The amount of emissions are effected by both livestock factors (e.g. age, relative size, EBG) and
-    feed factors (e.g. quality, protein content, intake). Thus, in AFO the NIR equations are split
-    between livestock and feed activities for improve accuracy.
+    feed factors (e.g. protein content, intake). Thus, AFO splits the excreted nitrogen balance between feed and animal
+    activities. Feed activities supply nitrogen from solid feed. Animal
+    activities add nitrogen from milk consumed and subtract nitrogen retained
+    in milk produced, wool and body tissue. Together they give:
 
-    The NIR equations for livestock nitrous oxide emissions are as follows:
+        N_excreted = N_solid_feed + N_milk_consumed - N_retained
 
-    - Nitrogen retained in the body(NR): NR = {(0.045 x MP) + (WP x 0.84) + {[(212 - 4 x {[(EBG x 1000) / (4 x SRW ^ 0.75)] - 1}) - (140 - 4 x {[(EBG x 1000) / (4 x SRW ^ 0.75)] - 1}) / {1 + exp(-6 x(Z - 0.4))}] x EBG} / 1000 / 6.25
-    - Nitrogen excreted in faeces (F): F = {0.3 x (CPI x (1 - [(DMD + 10) / 100])) + 0.105 x (ME x I x 0.008) + 0.08 x (0.045 x MC) + 0.0152 x I} / 6.25
-    - Nitrogen excreted in urine (U): U = (CPI / 6.25) - NR - F
-    - Nitrous oxide production from animal waste (N): N = ((F x EFf x Cg) + (U x EFu x Cg))
-    - Nitrous oxide production from atmospheric deposition (N): N = (F + U) x FracGASM x EF x Cg
-    - Nitrous oxide production from runoff and leaching (N): N = (F + U) x FracWET x FracLEACH x EF x Cg
+    This function calculates N_solid_feed = intake * cp / 6.25, where 6.25
+    converts crude protein mass to nitrogen mass. Three emission pathways
+    are applied to this contribution:
 
-    Note: Freer 2007: Crude protein, being total N × 6.25
+        Direct N2O = N_solid_feed * EF_PRP * Cg
+        Deposition N2O = N_solid_feed * FracGASM * EF_deposition * Cg
+        Leaching N2O = N_solid_feed * FracWET * FracLEACH
+                       * property_leach_factor * EF_leach * Cg
 
-    :param intake:
-    :param dmd:
-    :param cp:
-    :return: kilograms of n2o emissions linked to the consumption of x amount of feed - feed component of equation
+
+    :param intake: Solid feed consumed per unit of feed activity (kg DM).
+    :param cp: Crude protein fraction of solid feed (kg protein/kg DM).
+    :return: kg N2O per unit of feed activity, before conversion to CO2e.
+
     '''
     ##inputs
-    EFf = uinp.emissions['i_eff']  # emision factor faeces - Emission factors are used to convert a unit of activity into its emissions equivalent.
-    EFu = uinp.emissions['i_efu']  # emision factor urine - Emission factors are used to convert a unit of activity into its emissions equivalent.
-    Cg = uinp.emissions['i_cf_n2o']  # 44/28 - weight conversion factor of Nitrogen (molecular weight 28) to Nitrous oxide (molecular weight 44)
+    ef_prp = pinp.emissions['i_sheep_excreta_ef_prp'] #the direct emission factor for dung and urine deposited on pasture, range and paddock (kg N2O-N per kg excreted N).
+    cg_n2o = uinp.emissions['i_cf_n2o']  # 44/28 - weight conversion factor of Nitrogen (molecular weight 28) to Nitrous oxide (molecular weight 44)
     EF_atmos_deposition = uinp.emissions['i_ef_atmos_deposition_manure'] #emision factor for atmospheric deposition of animal waste on non-irrigated pastures.
-
     FracGASM = uinp.emissions['i_FracGASM_manure'] #fraction of animal waste N volatilised
     FracWET = uinp.emissions['i_FracWET_manure'] #fraction of N available for leaching and runoff
     FracLEACH = uinp.emissions['i_FracLEACH_manure'] #fraction of N lost through leaching and runoff
-    me = fsfun.f1_dmd_to_md(dmd) #Metabolisable energy MJ/kg DM
-    ###crude protein intake
-    cpi_solids = intake * cp
 
-    ##nitrogen from animal waste
-    ###Nitrogen excreted in faeces (F): F = {0.3 x (CPI x (1 - [(DMD + 10) / 100])) + 0.105 x (ME x I x 0.008) + 0.08 x (0.045 x MC) + 0.0152 x I} / 6.25
-    ## milk component is accounted for in the animal emission function because milk consumed is calculated in sgen.
-    NF_solids = (0.3 * (cpi_solids * (1 - ((dmd + 10) / 100))) + 0.105 * (me * intake * 0.008) + 0.0152 * intake) / 6.25
-    ###N excreted in urine (U): U = (CPI / 6.25) - NR - F
-    ### NR is accounted for in the animal emission function.
-    NU_solids = (cpi_solids / 6.25) - NF_solids  # feed component
+    ##Direct N2O from dung and urine deposited on soil
+    crude_protein_solids = intake * cp
+    n_from_solids = crude_protein_solids / 6.25
+    n2o_direct = n_from_solids * ef_prp * cg_n2o
 
-    ##Nitrous oxide production from nitrification-denitrification of N in dung and urine - feed component of equation
-    n2o_manure = (NF_solids * EFf * Cg) + (NU_solids * EFu * Cg)
+    ##Indirect N2O from nitrogen that volatilises and is redeposited
+    n2o_atmospheric_deposition = f_n2o_atmospheric_deposition(n_from_solids, EF_atmos_deposition, FracGASM)
 
-    ##Nitrous oxide production from atmospheric deposition due to dung and urine - feed component of equation
-    n2o_atmospheric_deposition = f_n2o_atmospheric_deposition(NF_solids + NU_solids, EF_atmos_deposition, FracGASM)
-
-    ##Nitrous oxide production from atmospheric deposition due to dung and urine - feed component of equation
-    n2o_leach = f_n2o_leach_runoff(NF_solids + NU_solids, FracWET, FracLEACH)
+    ##Indirect N2O from nitrogen lost through leaching and runoff
+    n2o_leach = f_n2o_leach_runoff(n_from_solids, FracWET, FracLEACH)
 
     ##return nitrous oxide emissions linked to the feed decision variables. These are converted to co2 equivalents at a later stage.
-    return n2o_manure + n2o_atmospheric_deposition + n2o_leach
+    return n2o_direct + n2o_atmospheric_deposition + n2o_leach
 
 
 def f_stock_n2o_animal_nir(cl, cg, d_cfw, d_muscle, d_viscera, mp=0, mc=0):
     '''
     Calculates the component of livestock nitrous oxide emissions linked to animal activities, using the methods documented
-    in the National Greenhouse Gas Inventory Report.
+    in VEERG.
 
     livestock produce nitrous oxide emissions from several exchanges:
 
@@ -242,67 +244,73 @@ def f_stock_n2o_animal_nir(cl, cg, d_cfw, d_muscle, d_viscera, mp=0, mc=0):
         3. runoff and leaching of nitrogen in dung and urine.
 
     The amount of emissions are affected by both livestock factors (e.g. body protein gain) and
-    feed factors (e.g. quality, protein content, intake). Thus, in AFO the NIR equations are split
-    between livestock and feed activities for improve accuracy.
+    feed factors (e.g. quality, protein content, intake). Thus, AFO adds nitrogen from solid feed in f_stock_n2o_feed_nir(). This
+    function adds nitrogen from milk consumed and deducts nitrogen retained
+    in milk produced, clean wool and body tissue:
 
-    The NIR equations for livestock nitrous oxide emissions are as follows:
+        Milk consumed (kg/day) = mc / cl[6]
+        Milk produced (kg/day) = mp / cl[6]
+        Body protein gain = d_muscle * cg[27, ...] + d_viscera * cg[28, ...]
+        N_milk_consumed = 0.045 * milk consumed / 6.25
+        N_retained = (0.045 * milk produced + 0.84 * d_cfw
+                      + body protein gain) / 6.25
+        N_animal = N_milk_consumed - N_retained
 
-    - Nitrogen retained in the body(NR): NR = (milk protein + wool protein + muscle protein change + viscera protein change) / 6.25
-    - Nitrogen excreted in faeces (F): F = {0.3 x (CPI x (1 - [(DMD + 10) / 100])) + 0.105 x (ME x I x 0.008) + 0.08 x (0.045 x MC) + 0.0152 x I} / 6.25
-    - Nitrogen excreted in urine (U): U = (CPI / 6.25) - NR - F
-    - Nitrous oxide production from animal waste (N): N = ((F x EFf x Cg) + (U x EFu x Cg))
-    - Nitrous oxide production from atmospheric deposition (N): N = (F + U) x FracGASM x EF x Cg
-    - Nitrous oxide production from runoff and leaching (N): N = (F + U) x FracWET x FracLEACH x EF x Cg
+    The milk and tissue quantities come from AFO's stock generator. The
+    direct N2O contribution is N_animal * EF_PRP * Cg, using the same
+    VEERG climate-specific factor as the solid-feed function. The indirect
+    contributions use AFO's existing deposition and leaching calculations.
 
-    Note: Freer 2007: Crude protein, being total N × 6.25
+    N_animal can be negative because this is one part of the nitrogen
+    balance. Keep its sign so retention reduces emissions when the feed
+    and animal contributions are added.
 
-    :param cg: growth parameters, including the dry-matter fractions of muscle and viscera
-    :param d_cfw: daily growth of clean fleece
-    :param d_muscle: daily change in fresh muscle weight
-    :param d_viscera: daily change in fresh viscera weight
-    :param mp: milk production i.e mp2_dams
-    :param mc: milk consumption i.e mp2_yatf
-    :return: kilograms of n2o emissions per day linked to the animal activity
+    :param cl: Lactation parameters. cl[6] is milk energy content
+        (MJ per kg of wet milk).
+    :param cg: Growth parameters. Rows 27 and 28 convert fresh muscle
+        and viscera weight changes to protein gain, respectively.
+    :param d_cfw: Clean fleece growth (kg/head/day).
+    :param d_muscle: Change in fresh muscle weight (kg/head/day).
+    :param d_viscera: Change in fresh viscera weight (kg/head/day).
+    :param mp: Energy in milk produced (MJ/head/day).
+    :param mc: Energy in milk consumed (MJ/head/day).
+    :return: Animal contribution in kg N2O per head per day.
+
     '''
     ##inputs
-    ##inputs
-    EFf = uinp.emissions['i_eff']  # emision factor faeces - Emission factors are used to convert a unit of activity into its emissions equivalent.
-    EFu = uinp.emissions['i_efu']  # emision factor urine - Emission factors are used to convert a unit of activity into its emissions equivalent.
-    Cg = uinp.emissions['i_cf_n2o']  # 44/28 - weight conversion factor of Nitrogen (molecular weight 28) to Nitrous oxide (molecular weight 44)
+    ef_prp = pinp.emissions['i_sheep_excreta_ef_prp']
+    cg_n2o = uinp.emissions['i_cf_n2o']  # 44/28 - weight conversion factor of Nitrogen (molecular weight 28) to Nitrous oxide (molecular weight 44)
     EF_atmos_deposition = uinp.emissions['i_ef_atmos_deposition_manure'] #emision factor for atmospheric deposition of animal waste on non-irrigated pastures.
     FracGASM = uinp.emissions['i_FracGASM_manure'] #fraction of animal waste N volatilised
     FracWET = uinp.emissions['i_FracWET_manure'] #fraction of N available for leaching and runoff
     FracLEACH = uinp.emissions['i_FracLEACH_manure'] #fraction of N lost through leaching and runoff
-    me_milk = cl[6] #ME / kg used to convert mp2 to kg of wet milk
-    milk_dmd = 85 #dmd of milk
 
+    ##Convert milk production and consumption from MJ/day to kg/day
+    me_milk = cl[6] #ME / kg used to convert mp2 to kg of wet milk
     MP = mp/me_milk #milk production kg/d - need to convert mp2 from Mj/d to kg by dividing by ME
     MC = mc/me_milk#milk intake - not the same as MP because of multiples - need to convert mp2 from Mj/d to kg by dividing by ME
-    WP = d_cfw #clean wool production per day
+
+    ##Protein supplied by milk consumed. Wet milk is 4.5% protein
+    crude_protein_milk = 0.045 * MC
+    n_from_milk = crude_protein_milk / 6.25
+
+    ##Subtract protein exported in milk and retained in clean wool and body tissue. Clean wool is taken as 84% protein.
     body_protein_gain = d_muscle * cg[27, ...] + d_viscera * cg[28, ...]
+    protein_retained = 0.045 * MP + 0.84 * d_cfw + body_protein_gain
+    n_retained = protein_retained / 6.25
 
-    ##nitrogen from animal waste
-    ###crude protein of milk intake
-    cpi_milk = 0.045 * MC
-    ###Nitrogen excreted in faeces (F): F = {0.3 x (CPI x (1 - [(DMD + 10) / 100])) + 0.105 x (ME x I x 0.008) + 0.08 x (0.045 x MC) + 0.0152 x I} / 6.25
-    ###milk component - solids component is accounted for in the animal emission function because milk consumed is calculated in sgen.
-    NF = (0.3 * (cpi_milk * (1 - ((milk_dmd + 10) / 100))) + 0.08 * cpi_milk) / 6.25
-    ###Nitrogen retained in milk, wool and the dry matter of muscle and viscera
-    NR = ((0.045 * MP) + (WP * 0.84) + body_protein_gain) / 6.25
-    ###N excreted in urine (U): U = (CPI / 6.25) - NR - F
-    NU = (cpi_milk / 6.25) - NR - NF #animal component
-
-    ##Nitrous oxide production from nitrification-denitrification of N in dung and urine - animal component of equation based on milk consumed and nitrogen retained in the body
-    n2o_manure = (NF * EFf * Cg) + (NU * EFu * Cg)
+    ##Combined with the solid-feed term, this gives: N_excreted = N_from_solids + N_from_milk - N_retained.
+    n_animal_component = n_from_milk - n_retained
+    n2o_direct = n_animal_component * ef_prp * cg_n2o
 
     ##Nitrous oxide production from atmospheric deposition due to dung and urine - animal component of equation
-    n2o_atmospheric_deposition = f_n2o_atmospheric_deposition(NF + NU, EF_atmos_deposition, FracGASM)
+    n2o_atmospheric_deposition = f_n2o_atmospheric_deposition(n_animal_component, EF_atmos_deposition, FracGASM)
 
     ##Nitrous oxide production from atmospheric deposition due to dung and urine - animal component of equation
-    n2o_leach = f_n2o_leach_runoff(NF + NU, FracWET, FracLEACH)
+    n2o_leach = f_n2o_leach_runoff(n_animal_component, FracWET, FracLEACH)
 
     ##return nitrous oxide emissions per day. These are converted to co2 equivalents at a later stage.
-    return n2o_manure + n2o_atmospheric_deposition + n2o_leach
+    return n2o_direct + n2o_atmospheric_deposition + n2o_leach
 
 
 def f_crop_residue_n2o_nir(residue_dm, F, decay_before_burning):

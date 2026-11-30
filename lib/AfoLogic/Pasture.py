@@ -507,7 +507,7 @@ def f_pasture(params, r_vals, nv):
 
     ##livestock nitrous oxide emissions linked to the consumption of green pasture - note that the equation system used is the one selected for dams in p1
     if uinp.sheep['i_eqn_used_g1_q1p7'][13, 0] == 0:  # National Greenhouse Gas Inventory Report
-        stock_n2o_grnpas_qgop6lzt = efun.f_stock_n2o_feed_nir(cons_grnha_t_qgop6lzt*1000, dmd_diet_grnha_qgop6lzt, i_grn_cp_p6zt[:,na,:,:])
+        stock_n2o_grnpas_qgop6lzt = efun.f_stock_n2o_feed_nir(cons_grnha_t_qgop6lzt*1000, i_grn_cp_p6zt[:,na,:,:])
     stock_n2o_grnpas_qgop6lzt = stock_n2o_grnpas_qgop6lzt * mask_greenfeed_exists_qgop6lzt
 
     ##residue nitrous oxide emissions - two separate calls because consumption doesnt reduce below ground biomass emissions (it does reduce future growth but doesnt the existing below ground biomass does not change)
@@ -564,8 +564,8 @@ def f_pasture(params, r_vals, nv):
 
     ##livestock nitrous oxide emissions linked to the consumption of 1t of dry pasture - note that the equation system used is the one selected for dams in p1
     if uinp.sheep['i_eqn_used_g1_q1p7'][13, 0] == 0:  # National Greenhouse Gas Inventory Report
-        stock_n2o_drypas_dp6zt = efun.f_stock_n2o_feed_nir(1000, dry_dmd_dp6zt, i_dry_cp_p6zt)
-    stock_n2o_drypas_dp6zt = stock_n2o_drypas_dp6zt * mask_dryfeed_exists_p6zt
+        stock_n2o_drypas_p6zt = efun.f_stock_n2o_feed_nir(1000, i_dry_cp_p6zt)
+    stock_n2o_drypas_p6zt = stock_n2o_drypas_p6zt * mask_dryfeed_exists_p6zt
 
 
     ######
@@ -592,7 +592,7 @@ def f_pasture(params, r_vals, nv):
 
     ##livestock nitrous oxide emissions linked to the consumption of 1t of poc - note that the equation system used is the one selected for dams in p1
     if uinp.sheep['i_eqn_used_g1_q1p7'][13, 0] == 0:  # National Greenhouse Gas Inventory Report
-        stock_n2o_poc_p6z = efun.f_stock_n2o_feed_nir(1000, i_poc_dmd_p6zt[:, :, 0], i_grn_cp_p6zt[:, :, 0]) #slice t for annual
+        stock_n2o_poc_p6z = efun.f_stock_n2o_feed_nir(1000, i_grn_cp_p6zt[:, :, 0]) #slice t for annual
     stock_n2o_poc_p6z = stock_n2o_poc_p6z * mask_poc_exists_p6z
 
 
@@ -659,7 +659,7 @@ def f_pasture(params, r_vals, nv):
     stock_n2o_grnpas_qgop6lzt = stock_n2o_grnpas_qgop6lzt * mask_fp_z8var_p6lzt
     stock_ch4_drypas_dp6zt = stock_ch4_drypas_dp6zt * mask_fp_z8var_p6zt
     methane_me_saved_drypas_dp6zt = methane_me_saved_drypas_dp6zt * mask_fp_z8var_p6zt
-    stock_n2o_drypas_dp6zt = stock_n2o_drypas_dp6zt * mask_fp_z8var_p6zt
+    stock_n2o_drypas_p6zt = stock_n2o_drypas_p6zt * mask_fp_z8var_p6zt
     stock_ch4_poc_p6z = stock_ch4_poc_p6z * mask_fp_z8var_p6z
     methane_me_saved_poc_p6z = methane_me_saved_poc_p6z * mask_fp_z8var_p6z
     stock_n2o_poc_p6z = stock_n2o_poc_p6z * mask_fp_z8var_p6z
@@ -691,7 +691,7 @@ def f_pasture(params, r_vals, nv):
     co2e_grnpas_qgop6lzt = (stock_ch4_grnpas_qgop6lzt * uinp.emissions['i_ch4_gwp_factor']
                            + (stock_n2o_grnpas_qgop6lzt + grnpas_n2o_residue_qgop6lzt) * uinp.emissions['i_n2o_gwp_factor'])
     co2e_drypas_cons_dp6zt = (stock_ch4_drypas_dp6zt * uinp.emissions['i_ch4_gwp_factor']
-                              + (stock_n2o_drypas_dp6zt + pas_n2o_residue_cons_t) * uinp.emissions['i_n2o_gwp_factor'])
+                              + (stock_n2o_drypas_p6zt + pas_n2o_residue_cons_t) * uinp.emissions['i_n2o_gwp_factor'])
     co2e_poc_p6z = stock_ch4_poc_p6z * uinp.emissions['i_ch4_gwp_factor'] + stock_n2o_poc_p6z * uinp.emissions['i_n2o_gwp_factor']
     co2e_pas_residue_v_phase_growth_qp6lrzt = n2o_pas_residue_v_phase_growth_qp6lrzt * uinp.emissions['i_n2o_gwp_factor']
 
@@ -805,7 +805,7 @@ def f_pasture(params, r_vals, nv):
     fun.f1_make_r_val(r_vals,stock_n2o_grnpas_qgop6lzt,'stock_n2o_grnpas_qgop6lzt',mask_fp_z8var_p6lzt,z_pos=-2)
     fun.f1_make_r_val(r_vals,stock_ch4_drypas_dp6zt,'stock_ch4_drypas_dp6zt',mask_fp_z8var_p6zt,z_pos=-2)
     fun.f1_make_r_val(r_vals,methane_me_saved_drypas_dp6zt,'methane_me_saved_drypas_dp6zt',mask_fp_z8var_p6zt,z_pos=-2)
-    fun.f1_make_r_val(r_vals,stock_n2o_drypas_dp6zt,'stock_n2o_drypas_dp6zt',mask_fp_z8var_p6zt,z_pos=-2)
+    fun.f1_make_r_val(r_vals,stock_n2o_drypas_p6zt[na,...],'stock_n2o_drypas_dp6zt',mask_fp_z8var_p6zt,z_pos=-2) #need a d axis so mappable in reports
     fun.f1_make_r_val(r_vals,stock_ch4_poc_p6z,'stock_ch4_poc_p6z',mask_fp_z8var_p6z,z_pos=-1)
     fun.f1_make_r_val(r_vals,methane_me_saved_poc_p6z,'methane_me_saved_poc_p6z',mask_fp_z8var_p6z,z_pos=-1)
     fun.f1_make_r_val(r_vals,stock_n2o_poc_p6z,'stock_n2o_poc_p6z',mask_fp_z8var_p6z,z_pos=-1)

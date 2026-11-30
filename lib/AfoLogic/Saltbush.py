@@ -198,7 +198,7 @@ def f_saltbush_precalcs(params, r_vals, nv):
 
     ##livestock nitrous oxide emissions linked to the consumption of 1t of saltbush - note that the equation system used is the one selected for dams in p1
     if uinp.sheep['i_eqn_used_g1_q1p7'][13, 0] == 0:  # National Greenhouse Gas Inventory Report
-        stock_n2o_sb_zp6 = efun.f_stock_n2o_feed_nir(1000, sb_dmd_zp6, sb_cp_zp6)
+        stock_n2o_sb_zp6 = efun.f_stock_n2o_feed_nir(1000, sb_cp_zp6)
 
     co2e_sb_zp6 = stock_ch4_sb_zp6 * uinp.emissions['i_ch4_gwp_factor'] + stock_n2o_sb_zp6 * uinp.emissions['i_n2o_gwp_factor']
 

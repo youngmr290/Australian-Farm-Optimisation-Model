@@ -336,7 +336,7 @@ def crop_residue_all(params, r_vals, nv, cat_propn_s1_ks2):
 
     ##livestock nitrous oxide emissions linked to the consumption of 1t of saltbush - note that the equation system used is the one selected for dams in p1
     if uinp.sheep['i_eqn_used_g1_q1p7'][13, 0] == 0:  # National Greenhouse Gas Inventory Report
-        stock_n2o_stub_p6zks1 = efun.f_stock_n2o_feed_nir(1000, dmd_cat_p6zks1, cp_cat_p6zks1)
+        stock_n2o_stub_p6zks1 = efun.f_stock_n2o_feed_nir(1000, cp_cat_p6zks1)
 
     ##nitrous oxide emissions from crop residue breakdown, leaching nad burning - linked to both production (+ve) and consumption (-ve) of 1t of stubble
     burn_date = pinp.emissions['i_burn_date'] + 364 * (pinp.emissions['i_burn_date'] < harv_date_zk)
