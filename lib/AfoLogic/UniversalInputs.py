@@ -251,6 +251,7 @@ def f_universal_inp_sa(uinp_defaults):
     sheep['i_woolp_fdprem_percentile'] = fun.f_sa(sheep['i_woolp_fdprem_percentile'], sen.sav['woolp_fdprem_percentile'], 5) #replaces the std percentile input with the sa value
     sheep['i_salep_price_max_s7'] = fun.f_sa(sheep['i_salep_price_max_s7'], sen.sav['salep_max_s7'], 5)
     sheep['i_salep_percentile'] = fun.f_sa(sheep['i_salep_percentile'], sen.sav['salep_percentile'], 5) #Value for percentile for all sale grids
+    sheep['i_salep_score_scalar_s7s5s6'] = fun.f_sa(sheep['i_salep_score_scalar_s7s5s6'], sen.sav['salep_score_scalar_s7s5s6'], 5) #Scalar for score impact on sale prices
     sheep['i_salep_months_priceadj_s7s9p4'] = fun.f_sa(sheep['i_salep_months_priceadj_s7s9p4'], sen.sav['salep_month_adjust_s7s9p4'], 5)  #Value for the premiums and discounts by month
     sheep['i_salep_price_type_s7'] = fun.f_sa(sheep['i_salep_price_type_s7'], sen.sav['salep_price_type_s7'], 5)
     sheep['ia_s8_s7'] = fun.f_sa(sheep['ia_s8_s7'], sen.sav['salep_score_type_s7'], 5)
