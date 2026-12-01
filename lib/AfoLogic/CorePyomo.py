@@ -1229,7 +1229,7 @@ def f_con_MP(model, MP_lp_vars):
             return pe.Constraint.Skip
     model.con_MP_dams_sale_lower = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k2_birth_dams,
                                             model.s_sale_dams, model.s_dvp_dams, model.s_wean_times, model.s_season_types, model.s_tol,
-                                            model.s_gen_merit_dams, model.s_groups_dams, rule=MP_dams_sale_lower,
+                                            model.s_gen_merit, model.s_groups_dams, rule=MP_dams_sale_lower,
                                             doc='dams numbers bnd for node 1 in the MP model')
 
     def MP_dams_sale_upper(model, q, s, k2, t1, v1, a, z, i, y1, g1):
@@ -1245,7 +1245,7 @@ def f_con_MP(model, MP_lp_vars):
            return pe.Constraint.Skip
     model.con_MP_dams_sale_upper = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k2_birth_dams,
                                             model.s_sale_dams, model.s_dvp_dams, model.s_wean_times, model.s_season_types, model.s_tol,
-                                            model.s_gen_merit_dams, model.s_groups_dams, rule=MP_dams_sale_upper,
+                                            model.s_gen_merit, model.s_groups_dams, rule=MP_dams_sale_upper,
                                             doc='dams numbers bnd for node 1 in the MP model')
 
     ##need to have upper and lower bnd here for mortality. If we force lighter animal it might die more therefore cant sell exactly the same as normal.
@@ -1261,7 +1261,7 @@ def f_con_MP(model, MP_lp_vars):
     model.con_MP_offs_sale_lower = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k3_damage_offs,
                                             model.s_k5_birth_offs, model.s_sale_offs,
                                             model.s_dvp_offs, model.s_season_types, model.s_tol, model.s_wean_times,
-                                            model.s_gender, model.s_gen_merit_offs,
+                                            model.s_gender, model.s_gen_merit,
                                             model.s_groups_offs, rule=MP_offs_sale_lower,
                                             doc='offs numbers bnd for node 1 in the MP model')
 
@@ -1277,7 +1277,7 @@ def f_con_MP(model, MP_lp_vars):
     model.con_MP_offs_sale_upper = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k3_damage_offs,
                                             model.s_k5_birth_offs, model.s_sale_offs,
                                             model.s_dvp_offs, model.s_season_types, model.s_tol, model.s_wean_times,
-                                            model.s_gender, model.s_gen_merit_offs,
+                                            model.s_gender, model.s_gen_merit,
                                             model.s_groups_offs, rule=MP_offs_sale_upper,
                                             doc='offs numbers bnd for node 1 in the MP model')
 

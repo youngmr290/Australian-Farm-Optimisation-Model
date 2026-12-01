@@ -26,15 +26,15 @@ def f1_stockpyomo_local(params, model, MP_lp_vars):
     ##these sets require info from the stock module
     model.s_wean_times = pe.Set(initialize=params['a_idx'], doc='weaning options')
     model.s_tol = pe.Set(initialize=params['i_idx'], doc='birth groups (times of lambing)')
+    model.s_gen_merit = pe.Set(initialize=params['y_idx'], doc='genetic merit shared by sires, dams and offspring')
     model.s_sire_periods = pe.Set(initialize=params['p8_idx'], doc='sire periods')
     model.s_groups_sire = pe.Set(initialize=params['g_idx_sire'], doc='genotype groups of sires')
-    model.s_gen_merit_sire = pe.Set(initialize=params['y_idx_sire'], doc='genetic merit of sires')
     model.s_k2_birth_dams = pe.Set(initialize=params['k2_idx_dams'], doc='Cluster for LSLN & oestrus cycle based on scanning, global & weaning management')
     model.s_dvp_dams = pe.Set(ordered=True, initialize=params['dvp_idx_dams'], doc='Decision variable periods for dams') #ordered so they can be indexed in constraint to determine previous period
     model.s_lw_dams = pe.Set(initialize=params['w_idx_dams'], doc='Standard LW patterns dams')
     model.s_groups_dams = pe.Set(initialize=params['g_idx_dams'], doc='genotype groups of dams')
     model.s_groups_prog = pe.Set(initialize=params['g_idx_dams'], doc='genotype groups of prog') #same as dams and offs
-    model.s_gen_merit_dams = pe.Set(initialize=params['y_idx_dams'], doc='genetic merit of dams')
+
     model.s_sale_dams = pe.Set(initialize=params['t_idx_dams'], doc='Sales within the year for dams')
     model.s_sale_t_dams = pe.Set(initialize=params['t_idx_dams'][0:2], doc='T slices where sale can occur for dams')
     model.s_retained_t_dams = pe.Set(initialize=params['t_idx_dams'][2:], doc='T slices where dams are retained')
@@ -44,7 +44,6 @@ def f1_stockpyomo_local(params, model, MP_lp_vars):
     model.s_k5_birth_offs = pe.Set(initialize=params['k5_idx_offs'], doc='Cluster for BTRT & oestrus cycle based on scanning, global & weaning management')
     model.s_lw_offs = pe.Set(initialize=params['w_idx_offs'], doc='Standard LW patterns offs')
     model.s_groups_offs = pe.Set(initialize=params['g_idx_offs'], doc='genotype groups of offs')
-    model.s_gen_merit_offs = pe.Set(initialize=params['y_idx_offs'], doc='genetic merit of offs')
     model.s_gender = pe.Set(initialize=params['x_idx_offs'], doc='gender of offs')
 
     #####################
@@ -53,9 +52,9 @@ def f1_stockpyomo_local(params, model, MP_lp_vars):
     ##animals
     model.v_sire = pe.Var(model.s_sequence_year, model.s_sequence, model.s_groups_sire, bounds = (0,None) , doc='number of sire animals') #assumption is that no tactical management of numbers of dams mated and hence sires across seasons so no z axis. Does need q & s axis though for multiperiod model.
     model.v_dams = pe.Var(model.s_sequence_year, model.s_sequence, model.s_k2_birth_dams, model.s_sale_dams, model.s_dvp_dams, model.s_wean_times, model.s_nut_dams, model.s_lw_dams,
-                          model.s_season_types, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, bounds = (0,None) , doc='number of dam animals')
+                          model.s_season_types, model.s_tol, model.s_gen_merit, model.s_groups_dams, bounds = (0,None) , doc='number of dam animals')
     model.v_offs = pe.Var(model.s_sequence_year, model.s_sequence, model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_sale_offs, model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs,
-                          model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit_offs,
+                          model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit,
                           model.s_groups_offs, bounds = (0,None) , doc='number of offs animals')
     model.v_prog = pe.Var(model.s_sequence_year, model.s_sequence, model.s_k3_damage_offs, model.s_k5_birth_offs,
                           model.s_sale_prog, model.s_lw_prog, model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender,
@@ -74,7 +73,7 @@ def f1_stockpyomo_local(params, model, MP_lp_vars):
 
     ##nsire - mating
     model.p_nsires_req = pe.Param(model.s_k2_birth_dams, model.s_sale_dams, model.s_dvp_dams, model.s_wean_times, model.s_nut_dams, 
-                                  model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, 
+                                  model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit, model.s_groups_dams,
                                   model.s_groups_sire, model.s_sire_periods, initialize=params['p_nsire_req_dams'], 
                                   default=0.0, mutable=False, doc='requirement for sires for mating')
 
@@ -83,21 +82,21 @@ def f1_stockpyomo_local(params, model, MP_lp_vars):
 
     ##progeny
     model.p_npw = pe.Param(model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_sale_dams, model.s_dvp_dams, model.s_wean_times, 
-                           model.s_nut_dams, model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gender, model.s_gen_merit_dams, 
+                           model.s_nut_dams, model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gender, model.s_gen_merit,
                            model.s_groups_dams, model.s_lw_prog, model.s_tol, initialize=params['p_npw_dams']
                            , default=0.0, mutable=False, doc='number of progeny weaned')
     model.p_npw_req = pe.Param(model.s_k3_damage_offs, model.s_sale_prog, model.s_gender, model.s_groups_prog,
                               initialize=params['p_npw_req_prog'], default=0.0, doc='number of yatf required by the prog activity')
     model.p_progprov_dams = pe.Param(model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_sale_prog, model.s_lw_prog, 
-                                     model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit_dams, 
+                                     model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit,
                                      model.s_groups_prog, model.s_groups_dams, model.s_lw_dams,
                                      initialize=params['p_progprov_dams'], default=0.0, mutable=False, doc='number of progeny provided to dams')
     model.p_progreq_dams = pe.Param(model.s_k2_birth_dams, model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_sale_dams, model.s_lw_dams,
-                              model.s_season_types, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, model.s_groups_dams, model.s_lw_dams,
+                              model.s_season_types, model.s_tol, model.s_gen_merit, model.s_groups_dams, model.s_groups_dams, model.s_lw_dams,
                               initialize=params['p_progreq_dams'], default=0.0, doc='number of progeny required by dams')
     model.p_progprov_offs = pe.Param(model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_sale_prog, model.s_lw_prog,
                                      model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, 
-                                     model.s_gen_merit_offs, model.s_groups_offs, model.s_lw_offs,
+                                     model.s_gen_merit, model.s_groups_offs, model.s_lw_offs,
                                      initialize=params['p_progprov_offs'], default=0.0, mutable=False, doc='number of progeny provided to offs')
     model.p_progreq_offs = pe.Param(model.s_k3_damage_offs, model.s_dvp_offs, model.s_lw_offs, model.s_season_types,
                                     model.s_tol, model.s_gender, model.s_groups_offs, model.s_lw_offs,
@@ -107,25 +106,25 @@ def f1_stockpyomo_local(params, model, MP_lp_vars):
     ##stock - dams
     model.p_numbers_prov_dams = pe.Param(model.s_k2_birth_dams, model.s_k2_birth_dams, model.s_sale_dams, model.s_dvp_dams, 
                                          model.s_wean_times, model.s_nut_dams, model.s_lw_dams, model.s_season_types, 
-                                         model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, model.s_groups_dams, model.s_lw_dams,
+                                         model.s_tol, model.s_gen_merit, model.s_groups_dams, model.s_groups_dams, model.s_lw_dams,
                                          initialize=params['p_numbers_prov_dams'], default=0.0, mutable=False, doc='numbers provided by each dam activity into the next period')
 
     model.p_numbers_provthis_dams = pe.Param(model.s_k2_birth_dams, model.s_k2_birth_dams, model.s_sale_dams,
                                          model.s_dvp_dams, model.s_wean_times, model.s_nut_dams, model.s_lw_dams,
-                                         model.s_season_types, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams,
+                                         model.s_season_types, model.s_tol, model.s_gen_merit, model.s_groups_dams,
                                          model.s_groups_dams, model.s_lw_dams,
                                          initialize=params['p_numbers_provthis_dams'], default=0.0, mutable=False,
                                          doc='numbers provided by each dam transfer activity into this period')
 
     model.p_numbers_req_dams = pe.Param(model.s_k2_birth_dams, model.s_k2_birth_dams, model.s_sale_dams, model.s_dvp_dams,
                                         model.s_wean_times, model.s_nut_dams, model.s_lw_dams, model.s_season_types,
-                                        model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, model.s_groups_dams, model.s_lw_dams,
+                                        model.s_tol, model.s_gen_merit, model.s_groups_dams, model.s_groups_dams, model.s_lw_dams,
                                         initialize=params['p_numbers_req_dams'], default=0.0, doc='numbers required by each dam activity in the current period')
 
     ##stock - offs
     model.p_numbers_prov_offs = pe.Param(model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_sale_offs, model.s_dvp_offs, 
                                          model.s_nut_offs, model.s_lw_offs, model.s_season_types, model.s_tol, model.s_wean_times, 
-                                         model.s_gender, model.s_gen_merit_offs, model.s_groups_offs, model.s_lw_offs,
+                                         model.s_gender, model.s_gen_merit, model.s_groups_offs, model.s_lw_offs,
                                  initialize=params['p_numbers_prov_offs'], default=0.0, mutable=False, doc='numbers provided into the current period from the previous periods activities')
     model.p_numbers_req_offs = pe.Param(model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_dvp_offs, model.s_lw_offs,
                                         model.s_season_types, model.s_tol, model.s_gender, model.s_groups_offs, model.s_lw_offs,
@@ -140,19 +139,19 @@ def f1_stockpyomo_local(params, model, MP_lp_vars):
                                   default=0.0, mutable=False, doc='ME saved from methane reduction sire')
     model.p_mei_dams = pe.Param(model.s_k2_birth_dams, model.s_feed_periods, model.s_feed_pools, model.s_sale_dams,
                                model.s_dvp_dams, model.s_wean_times, model.s_nut_dams, model.s_lw_dams, model.s_season_types, 
-                               model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, initialize=params['p_mei_dams'],
+                               model.s_tol, model.s_gen_merit, model.s_groups_dams, initialize=params['p_mei_dams'],
                                 default=0.0, mutable=False, doc='energy requirement dams')
     model.p_methane_me_saved_dams = pe.Param(model.s_k2_birth_dams, model.s_feed_periods, model.s_feed_pools, model.s_sale_dams,
                                model.s_dvp_dams, model.s_wean_times, model.s_nut_dams, model.s_lw_dams, model.s_season_types,
-                               model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, initialize=params['p_methane_me_saved_dams'],
+                               model.s_tol, model.s_gen_merit, model.s_groups_dams, initialize=params['p_methane_me_saved_dams'],
                                 default=0.0, mutable=False, doc='ME saved from methane reduction dams')
     model.p_mei_offs = pe.Param(model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_feed_periods, model.s_feed_pools, model.s_sale_offs,
                                model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs, model.s_season_types, model.s_tol, model.s_wean_times,
-                               model.s_gender, model.s_gen_merit_offs, model.s_groups_offs, initialize=params['p_mei_offs'],
+                               model.s_gender, model.s_gen_merit, model.s_groups_offs, initialize=params['p_mei_offs'],
                                 default=0.0, mutable=False, doc='energy requirement offs')
     model.p_methane_me_saved_offs = pe.Param(model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_feed_periods, model.s_feed_pools, model.s_sale_offs,
                                model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs, model.s_season_types, model.s_tol, model.s_wean_times,
-                               model.s_gender, model.s_gen_merit_offs, model.s_groups_offs, initialize=params['p_methane_me_saved_offs'],
+                               model.s_gender, model.s_gen_merit, model.s_groups_offs, initialize=params['p_methane_me_saved_offs'],
                                 default=0.0, mutable=False, doc='ME saved from methane reduction offs')
 
     ##potential intake
@@ -161,68 +160,68 @@ def f1_stockpyomo_local(params, model, MP_lp_vars):
                                   default=0.0, mutable=False, doc='pi sire')
     model.p_pi_dams = pe.Param(model.s_k2_birth_dams, model.s_feed_periods, model.s_feed_pools, model.s_sale_dams,
                                model.s_dvp_dams, model.s_wean_times, model.s_nut_dams, model.s_lw_dams, model.s_season_types, 
-                               model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, initialize=params['p_pi_dams'],
+                               model.s_tol, model.s_gen_merit, model.s_groups_dams, initialize=params['p_pi_dams'],
                                default=0.0, mutable=False, doc='pi dams')
     model.p_pi_offs = pe.Param(model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_feed_periods, model.s_feed_pools, model.s_sale_offs,
                                model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs, model.s_season_types, model.s_tol, model.s_wean_times,
-                               model.s_gender, model.s_gen_merit_offs, model.s_groups_offs, initialize=params['p_pi_offs'],
+                               model.s_gender, model.s_gen_merit, model.s_groups_offs, initialize=params['p_pi_offs'],
                                default=0.0, mutable=False, doc='pi offs')
 
     ##cashflow
     model.p_cashflow_sire = pe.Param(model.s_c1, model.s_season_periods, model.s_sequence_year, model.s_season_types, model.s_groups_sire, initialize=params['p_cashflow_sire'],
                                   default=0.0, mutable=False, doc='cashflow sire')
     model.p_cashflow_dams = pe.Param(model.s_c1, model.s_season_periods, model.s_sequence_year, model.s_k2_birth_dams, model.s_sale_dams, model.s_dvp_dams, model.s_wean_times, model.s_nut_dams,
-                                  model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams,
+                                  model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit, model.s_groups_dams,
                                   initialize=params['p_cashflow_dams'], default=0.0, mutable=False, doc='cashflow dams')
     model.p_cashflow_prog = pe.Param(model.s_c1, model.s_season_periods, model.s_sequence_year, model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_sale_prog, model.s_lw_prog,
                                      model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_groups_dams,
                                   initialize=params['p_cashflow_prog'], default=0.0, mutable=False, doc='cashflow prog - made up from just sale value')
     model.p_cashflow_offs = pe.Param(model.s_c1, model.s_season_periods, model.s_sequence_year, model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_sale_offs, model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs,
-                             model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit_offs, model.s_groups_offs,
+                             model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit, model.s_groups_offs,
                              initialize=params['p_cashflow_offs'], default=0.0, mutable=False, doc='cashflow offs')
 
     ##working capital
     model.p_wc_sire = pe.Param(model.s_enterprises, model.s_season_periods, model.s_sequence_year, model.s_season_types, model.s_groups_sire, initialize=params['p_wc_sire'],
                                   default=0.0, mutable=False, doc='wc sire')
     model.p_wc_dams = pe.Param(model.s_enterprises, model.s_season_periods, model.s_sequence_year, model.s_k2_birth_dams, model.s_sale_dams, model.s_dvp_dams, model.s_wean_times, model.s_nut_dams,
-                                  model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams,
+                                  model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit, model.s_groups_dams,
                                   initialize=params['p_wc_dams'], default=0.0, mutable=False, doc='wc dams')
     model.p_wc_prog = pe.Param(model.s_enterprises, model.s_season_periods, model.s_sequence_year, model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_sale_prog, model.s_lw_prog,
                                      model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_groups_dams,
                                   initialize=params['p_wc_prog'], default=0.0, mutable=False, doc='wc prog - made up from just sale value')
     model.p_wc_offs = pe.Param(model.s_enterprises, model.s_season_periods, model.s_sequence_year, model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_sale_offs, model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs,
-                             model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit_offs, model.s_groups_offs,
+                             model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit, model.s_groups_offs,
                              initialize=params['p_wc_offs'], default=0.0, mutable=False, doc='wc offs')
 
     ##cost - minroe
     model.p_cost_sire = pe.Param(model.s_season_periods, model.s_season_types, model.s_groups_sire, initialize=params['p_cost_sire'],
                                   default=0.0, mutable=False, doc='husbandry cost sire')
     model.p_cost_dams = pe.Param(model.s_season_periods, model.s_k2_birth_dams, model.s_sale_dams, model.s_dvp_dams, model.s_wean_times, model.s_nut_dams,
-                                  model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams,
+                                  model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit, model.s_groups_dams,
                                   initialize=params['p_cost_dams'], default=0.0, mutable=False, doc='husbandry cost dams')
     model.p_cost_offs = pe.Param(model.s_season_periods, model.s_k3_damage_offs, model.s_k5_birth_offs,
                                  model.s_sale_offs, model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs,
-                                 model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit_offs, model.s_groups_offs,
+                                 model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit, model.s_groups_offs,
                                  initialize=params['p_cost_offs'], default=0.0, mutable=False, doc='husbandry cost offs')
 
     ##trade value stock - end of season minus start of season
     model.p_tradevalue_sire = pe.Param(model.s_season_periods, model.s_sequence_year, model.s_season_types, model.s_groups_sire, initialize=params['p_tradevalue_p7qzg0'],
                                   default=0.0, mutable=False, doc='Trade value of sire - value at season start/end')
     model.p_tradevalue_dams = pe.Param(model.s_season_periods, model.s_sequence_year, model.s_k2_birth_dams, model.s_sale_dams, model.s_dvp_dams, model.s_wean_times, model.s_nut_dams,
-                                  model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams,
+                                  model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit, model.s_groups_dams,
                                   initialize=params['p_tradevalue_p7qk2tva1nwziyg1'], default=0.0, mutable=False, doc='Trade value of dams - value at season start/end')
     model.p_tradevalue_offs = pe.Param(model.s_season_periods, model.s_sequence_year, model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_sale_offs, model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs,
-                                 model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit_offs, model.s_groups_offs,
+                                 model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit, model.s_groups_offs,
                                  initialize=params['p_tradevalue_p7qk3k5tvnwziaxyg3'], default=0.0, mutable=False, doc='Trade value of offs - value at season start/end')
 
     ##asset value stock
     model.p_asset_sire = pe.Param(model.s_season_periods, model.s_sequence_year, model.s_season_types, model.s_groups_sire, initialize=params['p_assetvalue_sire'],
                                   default=0.0, mutable=False, doc='Asset value of sire')
     model.p_asset_dams = pe.Param(model.s_season_periods, model.s_sequence_year, model.s_k2_birth_dams, model.s_sale_dams, model.s_dvp_dams, model.s_wean_times, model.s_nut_dams,
-                                  model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams,
+                                  model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit, model.s_groups_dams,
                                   initialize=params['p_assetvalue_dams'], default=0.0, mutable=False, doc='Asset value of dams')
     model.p_asset_offs = pe.Param(model.s_season_periods, model.s_sequence_year, model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_sale_offs, model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs,
-                                 model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit_offs, model.s_groups_offs,
+                                 model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit, model.s_groups_offs,
                                  initialize=params['p_assetvalue_offs'], default=0.0, mutable=False, doc='Asset value of offs')
 
     ##labour - sire
@@ -232,24 +231,24 @@ def f1_stockpyomo_local(params, model, MP_lp_vars):
     
     ##labour - dams
     model.p_lab_anyone_dams = pe.Param(model.s_k2_birth_dams, model.s_labperiods, model.s_sale_dams, model.s_dvp_dams, model.s_wean_times, model.s_nut_dams, model.s_lw_dams,
-                                       model.s_season_types, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, initialize=params['p_labour_anyone_dams'],
+                                       model.s_season_types, model.s_tol, model.s_gen_merit, model.s_groups_dams, initialize=params['p_labour_anyone_dams'],
                                        default=0.0, mutable=False, doc='labour requirement dams that can be done by anyone')
     model.p_lab_perm_dams = pe.Param(model.s_k2_birth_dams, model.s_labperiods, model.s_sale_dams, model.s_dvp_dams, model.s_wean_times, model.s_nut_dams, model.s_lw_dams,
-                                     model.s_season_types, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, initialize=params['p_labour_perm_dams'],
+                                     model.s_season_types, model.s_tol, model.s_gen_merit, model.s_groups_dams, initialize=params['p_labour_perm_dams'],
                                      default=0.0, mutable=False, doc='labour requirement dams that can be done by perm staff')
     model.p_lab_manager_dams = pe.Param(model.s_k2_birth_dams, model.s_labperiods, model.s_sale_dams, model.s_dvp_dams, model.s_wean_times, model.s_nut_dams, model.s_lw_dams,
-                                        model.s_season_types, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, initialize=params['p_labour_manager_dams'],
+                                        model.s_season_types, model.s_tol, model.s_gen_merit, model.s_groups_dams, initialize=params['p_labour_manager_dams'],
                                         default=0.0, mutable=False, doc='labour requirement dams that can be done by manager')
     
     ##labour - offs
     model.p_lab_anyone_offs = pe.Param(model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_labperiods, model.s_sale_offs, model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs,
-                             model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit_offs, model.s_groups_offs,
+                             model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit, model.s_groups_offs,
                              initialize=params['p_labour_anyone_offs'], default=0.0, mutable=False, doc='labour requirement offs - anyone')
     model.p_lab_perm_offs = pe.Param(model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_labperiods, model.s_sale_offs, model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs,
-                             model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit_offs, model.s_groups_offs,
+                             model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit, model.s_groups_offs,
                              initialize=params['p_labour_perm_offs'], default=0.0, mutable=False, doc='labour requirement offs - perm')
     model.p_lab_manager_offs = pe.Param(model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_labperiods, model.s_sale_offs, model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs,
-                             model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit_offs, model.s_groups_offs,
+                             model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit, model.s_groups_offs,
                              initialize=params['p_labour_manager_offs'], default=0.0, mutable=False, doc='labour requirement offs - manager')
 
     ##infrastructure
@@ -263,10 +262,10 @@ def f1_stockpyomo_local(params, model, MP_lp_vars):
     model.p_dse_sire = pe.Param(model.s_feed_periods, model.s_season_types, model.s_groups_sire, initialize=params['p_dse_sire'],
                                   default=0.0, mutable=False, doc='number of dse for each sire activity')
     model.p_dse_dams = pe.Param(model.s_k2_birth_dams, model.s_feed_periods, model.s_sale_dams, model.s_dvp_dams, model.s_wean_times, model.s_nut_dams,
-                                  model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams,
+                                  model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit, model.s_groups_dams,
                                   initialize=params['p_dse_dams'], default=0.0, mutable=False, doc='number of dse for each dam activity')
     model.p_dse_offs = pe.Param(model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_feed_periods, model.s_sale_offs, model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs,
-                             model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit_offs, model.s_groups_offs,
+                             model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit, model.s_groups_offs,
                              initialize=params['p_dse_offs'], default=0.0, mutable=False, doc='number of dse for each offs activity')
 
     model.p_wg_propn_p6z = pe.Param(model.s_feed_periods, model.s_season_types, initialize=params['p_wg_propn_p6z'],
@@ -282,11 +281,11 @@ def f1_stockpyomo_local(params, model, MP_lp_vars):
                                   default=0.0, mutable=False, doc='co2e sire (includes enteric fermentation, manure, fuel)')
     model.p_co2e_p7k2tva1nwziyg1 = pe.Param(model.s_season_periods, model.s_k2_birth_dams, model.s_sale_dams, model.s_dvp_dams,
                                model.s_wean_times, model.s_nut_dams, model.s_lw_dams, model.s_season_types,
-                               model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, initialize=params['p_co2e_p7k2tva1nwziyg1'],
+                               model.s_tol, model.s_gen_merit, model.s_groups_dams, initialize=params['p_co2e_p7k2tva1nwziyg1'],
                                 default=0.0, mutable=False, doc='co2e dams (includes enteric fermentation, manure, fuel)')
     model.p_co2e_p7k3k5tvnwziaxyg3 = pe.Param(model.s_season_periods, model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_sale_offs,
                                model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs, model.s_season_types, model.s_tol, model.s_wean_times,
-                               model.s_gender, model.s_gen_merit_offs, model.s_groups_offs, initialize=params['p_co2e_p7k3k5tvnwziaxyg3'],
+                               model.s_gender, model.s_gen_merit, model.s_groups_offs, initialize=params['p_co2e_p7k3k5tvnwziaxyg3'],
                                 default=0.0, mutable=False, doc='co2e offs (includes enteric fermentation, manure, fuel)')
 
 
@@ -296,12 +295,12 @@ def f1_stockpyomo_local(params, model, MP_lp_vars):
     model.p_wc_purch_sire = pe.Param(model.s_enterprises, model.s_season_periods, model.s_season_types, model.s_groups_sire,
                                    initialize=params['p_purchcost_wc_sire'], default=0.0, mutable=False, doc='working capital cost of purchased sires')
     # model.p_numberpurch_dam = Param(model.s_dvp_dams, model.s_wean_times, model.s_k2_birth_dams, model.s_lw_dams,
-    #                           model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, model.s_co_conception,
+    #                           model.s_tol, model.s_gen_merit, model.s_groups_dams, model.s_co_conception,
     #                           model.s_co_bw, model.s_co_ww, model.s_co_cfw, model.s_co_fd, model.s_co_min_fd, model.s_co_fl, initialize=, default=0.0, doc='purchase transfer - ie how a purchased dam is allocated into damR')
     # model.p_cost_purch_dam = Param(model.s_dvp_dams, model.s_lw_dams, model.s_tol, model.s_groups_dams, model.s_season_periods,
     #                                initialize=, default=0.0, doc='cost of purchased dams')
     # model.p_numberpurch_offs = Param(model.s_dvp_offs, model.s_lw_offs, model.s_tol, model.s_k3_damage_offs,
-    #                                  model.s_wean_times, model.s_k5_birth_offs, model.s_gender, model.s_gen_merit_offs, model.s_groups_offs,
+    #                                  model.s_wean_times, model.s_k5_birth_offs, model.s_gender, model.s_gen_merit, model.s_groups_offs,
     #                                  initialize=, default=0.0, doc='purchase transfer - ie how a purchased offs is allocated into offsR')
     # model.p_cost_purch_offs = Param(model.s_dvp_offs, model.s_lw_offs, model.s_tol, model.s_groups_offs, model.s_season_periods,
     #                                initialize=, default=0.0, doc='cost of purchased offs')
@@ -377,7 +376,7 @@ def f1_stockpyomo_local(params, model, MP_lp_vars):
     l_z = list(model.s_season_types)
     l_i = list(model.s_tol)
     l_x = list(model.s_gender)
-    l_y1 = list(model.s_gen_merit_dams)
+    l_y1 = list(model.s_gen_merit)
     l_g9 = list(model.s_groups_dams)
     l_w9 = list(model.s_lw_dams)
     l_k3 = list(model.s_k3_damage_offs)
@@ -473,7 +472,7 @@ def f_con_off_withinR(model, params, l_v3, l_k3, l_k5, l_z, l_i, l_x, l_g3, l_w9
             return pe.Constraint.Skip
     start_con_offwithinR=time.time()
     model.con_offwithinR = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_dvp_offs, model.s_wean_times, model.s_season_types, model.s_tol, model.s_gender,
-                                   model.s_gen_merit_dams, model.s_groups_offs, model.s_lw_offs, rule=offwithinR, doc='transfer off to off from last dvp to current dvp.')
+                                   model.s_gen_merit, model.s_groups_offs, model.s_lw_offs, rule=offwithinR, doc='transfer off to off from last dvp to current dvp.')
     end_con_offwithinR=time.time()
     # print('con_offwithinR: ',end_con_offR - start_con_offR)
 
@@ -530,7 +529,7 @@ def f_con_off_betweenR(model, params, l_v3, l_k3, l_k5, l_z, l_i, l_x, l_g3, l_w
             return pe.Constraint.Skip
     start_con_offbetweenR=time.time()
     model.con_offbetweenR = pe.Constraint(model.s_sequence_year_between_con, model.s_sequence, model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_dvp_offs, model.s_wean_times, model.s_season_types, model.s_tol, model.s_gender,
-                                   model.s_gen_merit_dams, model.s_groups_offs, model.s_lw_offs, rule=offbetweenR, doc='transfer off to off from last dvp to current dvp.')
+                                   model.s_gen_merit, model.s_groups_offs, model.s_lw_offs, rule=offbetweenR, doc='transfer off to off from last dvp to current dvp.')
     end_con_offbetweenR=time.time()
     # print('con_offbetweenR: ',end_con_offR - start_con_offR)
 
@@ -575,7 +574,7 @@ def f_con_dam_withinR(model, params, l_v1, l_k29, l_a, l_z, l_i, l_y1, l_g9, l_w
 
     start_con_damR=time.time()
     model.con_dam_withinR = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k2_birth_dams, model.s_dvp_dams,
-                                   model.s_wean_times, model.s_season_types, model.s_tol, model.s_gen_merit_dams,
+                                   model.s_wean_times, model.s_season_types, model.s_tol, model.s_gen_merit,
                                    model.s_groups_dams, model.s_lw_dams, rule=damwithinR, doc='transfer dam to dam from last dvp to current dvp.')
     end_con_damR=time.time()
     print('con_damwithinR: ',end_con_damR-start_con_damR)
@@ -640,7 +639,7 @@ def f_con_dam_betweenR(model, params, l_v1, l_k29, l_a, l_z, l_i, l_y1, l_g9, l_
         else:
             return pe.Constraint.Skip
     start_con_damR=time.time()
-    model.con_dam_betweenR = pe.Constraint(model.s_sequence_year_between_con, model.s_sequence, model.s_k2_birth_dams, model.s_dvp_dams, model.s_wean_times, model.s_season_types, model.s_tol, model.s_gen_merit_dams,
+    model.con_dam_betweenR = pe.Constraint(model.s_sequence_year_between_con, model.s_sequence, model.s_k2_birth_dams, model.s_dvp_dams, model.s_wean_times, model.s_season_types, model.s_tol, model.s_gen_merit,
                                    model.s_groups_dams, model.s_lw_dams, rule=dambetweenR, doc='sason start - transfer dam to dam from last dvp to current dvp.')
     end_con_damR=time.time()
     print('con_dambetweenR: ',end_con_damR-start_con_damR)
@@ -663,7 +662,7 @@ def f_con_progR(model):
             return pe.Constraint.Skip
     start_con_progR = time.time()
     model.con_progR = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_wean_times, model.s_season_types, model.s_tol,
-                                    model.s_gender, model.s_gen_merit_dams, model.s_groups_dams, model.s_lw_prog, rule=progR,
+                                    model.s_gender, model.s_gen_merit, model.s_groups_dams, model.s_lw_prog, rule=progR,
                                    doc='transfer npw from dams to prog.')
     end_con_progR = time.time()
     # print('con_progR: ',end_con_progR-start_con_progR)
@@ -724,7 +723,7 @@ def f_con_prog2damsR(model, l_v1, dams_RHS_fs_opt):
         else:
             return pe.Constraint.Skip
     start_con_prog2damsR = time.time()
-    model.con_prog2damsR = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_dvp_dams, model.s_season_types, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams,
+    model.con_prog2damsR = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_dvp_dams, model.s_season_types, model.s_tol, model.s_gen_merit, model.s_groups_dams,
                                          model.s_lw_dams, rule=prog2damR, doc='transfer prog to dams in dvp 0.')
     end_con_prog2damsR = time.time()
     # print('con_prog2damsR: ',end_con_prog2damsR-start_con_prog2damsR)
@@ -747,7 +746,7 @@ def f_con_prog2offsR(model, l_v3, offs_RHS_fs_opt):
             return pe.Constraint.Skip
     start_con_prog2offR = time.time()
     model.con_prog2offsR = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_dvp_dams, model.s_season_types, model.s_tol,
-                                   model.s_wean_times, model.s_gender, model.s_gen_merit_dams, model.s_groups_offs, model.s_lw_offs, rule=prog2offsR,
+                                   model.s_wean_times, model.s_gender, model.s_gen_merit, model.s_groups_offs, model.s_lw_offs, rule=prog2offsR,
                                    doc='transfer prog to off in dvp 0.')
     end_con_prog2offR = time.time()
     # print('con_prog2offR: ',end_con_prog2offR-start_con_prog2offR)
@@ -765,7 +764,7 @@ def f_con_matingR(model):
         if pe.value(model.p_wyear_inc_qs[q, s]):
             return - model.v_sire[q,s,g0] * model.p_nsires_prov[z,g0,p8] + sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_nsires_req[k2,t1,v1,a,n1,w1,z,i,y1,g1,g0,p8]
                       for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for a in model.s_wean_times for n1 in model.s_nut_dams
-                       for w1 in model.s_lw_dams for i in model.s_tol for y1 in model.s_gen_merit_dams  for g1 in model.s_groups_dams
+                       for w1 in model.s_lw_dams for i in model.s_tol for y1 in model.s_gen_merit  for g1 in model.s_groups_dams
                        if pe.value(model.p_nsires_req[k2,t1,v1,a,n1,w1,z,i,y1,g1,g0,p8])!=0) <=0
         else:
             return pe.Constraint.Skip
@@ -794,12 +793,12 @@ def f_con_stock_trade_profit(model):
             stock = sum(model.v_sire[q, s, g0] * model.p_tradevalue_sire[p7, q, z, g0] for g0 in model.s_groups_sire) \
                     + sum(sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_tradevalue_dams[p7,q,k2,t1,v1,a,n1,w1,z,i,y1,g1]
                               for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for n1 in model.s_nut_dams
-                              for w1 in model.s_lw_dams for y1 in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                              for w1 in model.s_lw_dams for y1 in model.s_gen_merit for g1 in model.s_groups_dams
                               if pe.value(model.p_tradevalue_dams[p7, q, k2, t1, v1, a, n1, w1, z, i, y1, g1]) != 0)
                           + sum(model.v_offs[q,s,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3] * model.p_tradevalue_offs[p7,q,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]
                                 for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t3 in model.s_sale_offs
                                 for v3 in model.s_dvp_offs for n3 in model.s_nut_offs for w3 in model.s_lw_offs
-                                for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs
+                                for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs
                                 if pe.value(model.p_tradevalue_offs[p7, q, k3, k5, t3, v3, n3, w3, z, i, a, x, y3, g3]) != 0)
                           for a in model.s_wean_times for i in model.s_tol)
             return model.v_tradevalue[q, s, p7, z] - stock \
@@ -836,11 +835,11 @@ def f_stock_me(model,q,s,p6,f,z):
     return sum(model.v_sire[q,s,g0] * model.p_mei_sire[p6,f,z,g0] for g0 in model.s_groups_sire)\
            + sum(sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_mei_dams[k2,p6,f,t1,v1,a,n1,w1,z,i,y1,g1]
                      for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for n1 in model.s_nut_dams
-                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit for g1 in model.s_groups_dams
                      if pe.value(model.p_mei_dams[k2,p6,f,t1,v1,a,n1,w1,z,i,y1,g1]) != 0)
                 + sum(model.v_offs[q,s,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]  * model.p_mei_offs[k3,k5,p6,f,t3,v3,n3,w3,z,i,a,x,y3,g3]
                       for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t3 in model.s_sale_offs for v3 in model.s_dvp_offs
-                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs
+                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs
                       if pe.value(model.p_mei_offs[k3,k5,p6,f,t3,v3,n3,w3,z,i,a,x,y3,g3]) != 0)
                for a in model.s_wean_times for i in model.s_tol)
 
@@ -855,11 +854,11 @@ def f_stock_methane_me_saved(model,q,s,p6,f,z):
     return sum(model.v_sire[q,s,g0] * model.p_methane_me_saved_sire[p6,f,z,g0] for g0 in model.s_groups_sire)\
            + sum(sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_methane_me_saved_dams[k2,p6,f,t1,v1,a,n1,w1,z,i,y1,g1]
                      for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for n1 in model.s_nut_dams
-                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit for g1 in model.s_groups_dams
                      if pe.value(model.p_methane_me_saved_dams[k2,p6,f,t1,v1,a,n1,w1,z,i,y1,g1]) != 0)
                 + sum(model.v_offs[q,s,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]  * model.p_methane_me_saved_offs[k3,k5,p6,f,t3,v3,n3,w3,z,i,a,x,y3,g3]
                       for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t3 in model.s_sale_offs for v3 in model.s_dvp_offs
-                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs
+                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs
                       if pe.value(model.p_methane_me_saved_offs[k3,k5,p6,f,t3,v3,n3,w3,z,i,a,x,y3,g3]) != 0)
                for a in model.s_wean_times for i in model.s_tol)
 
@@ -874,11 +873,11 @@ def f_stock_pi(model,q,s,p6,f,z):
     return sum(model.v_sire[q,s,g0] * model.p_pi_sire[p6,f,z,g0] for g0 in model.s_groups_sire)\
            + sum(sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_pi_dams[k2,p6,f,t1,v1,a,n1,w1,z,i,y1,g1]
                      for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for n1 in model.s_nut_dams
-                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit for g1 in model.s_groups_dams
                      if pe.value(model.p_pi_dams[k2,p6,f,t1,v1,a,n1,w1,z,i,y1,g1]) != 0)
                 + sum(model.v_offs[q,s,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]  * model.p_pi_offs[k3,k5,p6,f,t3,v3,n3,w3,z,i,a,x,y3,g3]
                       for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t3 in model.s_sale_offs for v3 in model.s_dvp_offs
-                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs
+                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs
                       if pe.value(model.p_pi_offs[k3,k5,p6,f,t3,v3,n3,w3,z,i,a,x,y3,g3]) != 0)
                for a in model.s_wean_times for i in model.s_tol)
 
@@ -894,14 +893,14 @@ def f_stock_cashflow(model,q,s,p7,z,c1):
     stock = sum(model.v_sire[q,s,g0] * model.p_cashflow_sire[c1,p7,q,z,g0] for g0 in model.s_groups_sire) \
            + sum(sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_cashflow_dams[c1,p7,q,k2,t1,v1,a,n1,w1,z,i,y1,g1]
                       for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for n1 in model.s_nut_dams
-                      for w1 in model.s_lw_dams for y1 in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                      for w1 in model.s_lw_dams for y1 in model.s_gen_merit for g1 in model.s_groups_dams
                      if pe.value(model.p_cashflow_dams[c1,p7,q,k2,t1,v1,a,n1,w1,z,i,y1,g1]) != 0)
                 + sum(model.v_prog[q,s,k3, k5, t2, w2, z, i, a, x, g2] * model.p_cashflow_prog[c1,p7, q, k3, k5, t2, w2, z, i, a, x, g2]
                       for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t2 in model.s_sale_prog for w2 in model.s_lw_prog
                       for x in model.s_gender for g2 in model.s_groups_prog if pe.value(model.p_cashflow_prog[c1,p7, q, k3, k5, t2, w2, z, i, a, x, g2]) != 0)
                 + sum(model.v_offs[q,s,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]  * model.p_cashflow_offs[c1,p7,q,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]
                       for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t3 in model.s_sale_offs for v3 in model.s_dvp_offs
-                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs
+                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs
                       if pe.value(model.p_cashflow_offs[c1,p7,q,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]) != 0)
                for a in model.s_wean_times for i in model.s_tol)
     purchases = sum(model.v_sire[q,s,g0] * model.p_cost_purch_sire[p7,z,g0] for g0 in model.s_groups_sire)
@@ -924,14 +923,14 @@ def f_stock_wc(model,q,s,c0,p7,z):
     stock = sum(model.v_sire[q,s,g0] * model.p_wc_sire[c0,p7,q,z,g0] for g0 in model.s_groups_sire) \
            + sum(sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_wc_dams[c0,p7,q,k2,t1,v1,a,n1,w1,z,i,y1,g1]
                       for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for n1 in model.s_nut_dams
-                      for w1 in model.s_lw_dams for y1 in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                      for w1 in model.s_lw_dams for y1 in model.s_gen_merit for g1 in model.s_groups_dams
                      if pe.value(model.p_wc_dams[c0,p7,q,k2,t1,v1,a,n1,w1,z,i,y1,g1]) != 0)
                 + sum(model.v_prog[q,s,k3, k5, t2, w2, z, i, a, x, g2] * model.p_wc_prog[c0,p7, q,k3, k5, t2, w2, z, i, a, x, g2]
                       for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t2 in model.s_sale_prog for w2 in model.s_lw_prog
                       for x in model.s_gender for g2 in model.s_groups_prog if pe.value(model.p_wc_prog[c0,p7, q,k3, k5, t2, w2, z, i, a, x, g2]) != 0)
                 + sum(model.v_offs[q,s,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]  * model.p_wc_offs[c0,p7,q,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]
                       for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t3 in model.s_sale_offs for v3 in model.s_dvp_offs
-                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs
+                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs
                       if pe.value(model.p_wc_offs[c0,p7,q,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]) != 0)
                for a in model.s_wean_times for i in model.s_tol)
     purchases = sum(model.v_sire[q,s,g0] * model.p_wc_purch_sire[c0,p7,z,g0] for g0 in model.s_groups_sire)
@@ -955,11 +954,11 @@ def f_stock_cost(model,q,s,p7,z):
     stock = sum(model.v_sire[q,s,g0] * model.p_cost_sire[p7,z,g0] for g0 in model.s_groups_sire) \
             + sum(sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_cost_dams[p7,k2,t1,v1,a,n1,w1,z,i,y1,g1]
                      for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for n1 in model.s_nut_dams
-                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit for g1 in model.s_groups_dams
                       if pe.value(model.p_cost_dams[p7,k2,t1,v1,a,n1,w1,z,i,y1,g1]) != 0)
                 + sum(model.v_offs[q,s,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]  * model.p_cost_offs[p7,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]
                       for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t3 in model.s_sale_offs for v3 in model.s_dvp_offs
-                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs
+                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs
                       if pe.value(model.p_cost_offs[p7,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]) != 0)
                for a in model.s_wean_times for i in model.s_tol)
     purchases = sum(model.v_sire[q,s,g0] * model.p_cost_purch_sire[p7,z,g0]
@@ -978,11 +977,11 @@ def f_stock_asset(model,q,s,p7,z):
     stock = sum(model.v_sire[q,s,g0] * model.p_asset_sire[p7,q,z,g0] for g0 in model.s_groups_sire) \
             + sum(sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_asset_dams[p7,q,k2,t1,v1,a,n1,w1,z,i,y1,g1]
                      for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for n1 in model.s_nut_dams
-                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit for g1 in model.s_groups_dams
                       if pe.value(model.p_asset_dams[p7,q,k2,t1,v1,a,n1,w1,z,i,y1,g1]) != 0)
                 + sum(model.v_offs[q,s,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]  * model.p_asset_offs[p7,q,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]
                       for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t3 in model.s_sale_offs for v3 in model.s_dvp_offs
-                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs
+                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs
                       if pe.value(model.p_asset_offs[p7,q,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]) != 0)
                for a in model.s_wean_times for i in model.s_tol)
     # purchases = sum(sum(model.v_purchase_dams[q,s,v1,w1,i,g1] * sum(model.p_cost_purch_dam[v1,w1,i,g1,c] for c in model.s_season_periods) for v1 in model.s_dvp_dams for w1 in model.s_lw_dams for g1 in model.s_groups_dams)
@@ -1000,11 +999,11 @@ def f_stock_labour_anyone(model,q,s,p5,z):
     stock = sum(model.v_sire[q,s,g0] * model.p_lab_anyone_sire[p5,z,g0] for g0 in model.s_groups_sire)\
             + sum(sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_lab_anyone_dams[k2,p5,t1,v1,a,n1,w1,z,i,y1,g1]
                      for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for n1 in model.s_nut_dams
-                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit for g1 in model.s_groups_dams
                       if pe.value(model.p_lab_anyone_dams[k2,p5,t1,v1,a,n1,w1,z,i,y1,g1]) != 0)
                 + sum(model.v_offs[q,s,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]  * model.p_lab_anyone_offs[k3,k5,p5,t3,v3,n3,w3,z,i,a,x,y3,g3]
                       for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t3 in model.s_sale_offs for v3 in model.s_dvp_offs
-                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs
+                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs
                       if pe.value(model.p_lab_anyone_offs[k3,k5,p5,t3,v3,n3,w3,z,i,a,x,y3,g3]) != 0)
                for a in model.s_wean_times for i in model.s_tol)
     return stock
@@ -1019,11 +1018,11 @@ def f_stock_labour_perm(model,q,s,p5,z):
     stock = sum(model.v_sire[q,s,g0] * model.p_lab_perm_sire[p5,z,g0] for g0 in model.s_groups_sire)\
             + sum(sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_lab_perm_dams[k2,p5,t1,v1,a,n1,w1,z,i,y1,g1]
                      for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for n1 in model.s_nut_dams
-                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit for g1 in model.s_groups_dams
                       if pe.value(model.p_lab_perm_dams[k2,p5,t1,v1,a,n1,w1,z,i,y1,g1]) != 0)
                 + sum(model.v_offs[q,s,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]  * model.p_lab_perm_offs[k3,k5,p5,t3,v3,n3,w3,z,i,a,x,y3,g3]
                       for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t3 in model.s_sale_offs for v3 in model.s_dvp_offs
-                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs
+                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs
                       if pe.value(model.p_lab_perm_offs[k3,k5,p5,t3,v3,n3,w3,z,i,a,x,y3,g3]) != 0)
                for a in model.s_wean_times for i in model.s_tol)
     return stock
@@ -1038,11 +1037,11 @@ def f_stock_labour_manager(model,q,s,p5,z):
     stock = sum(model.v_sire[q,s,g0] * model.p_lab_manager_sire[p5,z,g0] for g0 in model.s_groups_sire)\
             + sum(sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_lab_manager_dams[k2,p5,t1,v1,a,n1,w1,z,i,y1,g1]
                      for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for n1 in model.s_nut_dams
-                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit for g1 in model.s_groups_dams
                       if pe.value(model.p_lab_manager_dams[k2,p5,t1,v1,a,n1,w1,z,i,y1,g1]) != 0)
                 + sum(model.v_offs[q,s,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]  * model.p_lab_manager_offs[k3,k5,p5,t3,v3,n3,w3,z,i,a,x,y3,g3]
                       for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t3 in model.s_sale_offs for v3 in model.s_dvp_offs
-                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs
+                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs
                       if pe.value(model.p_lab_manager_offs[k3,k5,p5,t3,v3,n3,w3,z,i,a,x,y3,g3]) != 0)
                for a in model.s_wean_times for i in model.s_tol)
     return stock
@@ -1058,11 +1057,11 @@ def f_stock_emissions(model,q,s,p7,z):
     return sum(model.v_sire[q,s,g0] * model.p_co2e_p7zg0[p7,z,g0] for g0 in model.s_groups_sire)\
            + sum(sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_co2e_p7k2tva1nwziyg1[p7,k2,t1,v1,a,n1,w1,z,i,y1,g1]
                      for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for n1 in model.s_nut_dams
-                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                     for w1 in model.s_lw_dams for y1 in model.s_gen_merit for g1 in model.s_groups_dams
                      if pe.value(model.p_co2e_p7k2tva1nwziyg1[p7,k2,t1,v1,a,n1,w1,z,i,y1,g1]) != 0)
                 + sum(model.v_offs[q,s,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]  * model.p_co2e_p7k3k5tvnwziaxyg3[p7,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]
                       for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t3 in model.s_sale_offs for v3 in model.s_dvp_offs
-                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs
+                      for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs
                       if pe.value(model.p_co2e_p7k3k5tvnwziaxyg3[p7,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3]) != 0)
                for a in model.s_wean_times for i in model.s_tol)
 
@@ -1091,7 +1090,7 @@ def f_stock_emissions(model,q,s,p7,z):
     #         # - model.v_purchase_dams[v1,w1,i,g1] * model.p_numberpurch_dam[v1,a,b1,w1,i,y1,g1] \ #p_numpurch allocates the purchased dams into certain sets, in this case it is correct to multiply a var with less sets to a param with more sets
     #         # - sum(model.v_offs2dam[v3,n3,w3,z3,i3,d,a3,b3,x,y3,g3,g1_off] * model.p_offs2dam_numbers[v3,n3,w3,z3,i3,d,a3,b3,x,y3,g3,g1_off,v1,a,b1,w1,i,y1,g1]
     #         #       for v3 in model.s_dvp_offs for n3 in model.s_nut_offs for w3 in model.s_lw_offs for z3 in model.s_season_types for i3 in model.s_tol for d in model.s_k3_damage_offs for a3 in model.s_wean_times
-    #         #       for b3 in model.s_k5_birth_offs for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs for g1_off in model.s_groups_dams)  #have to track off sets so only they are summed.
+    #         #       for b3 in model.s_k5_birth_offs for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs for g1_off in model.s_groups_dams)  #have to track off sets so only they are summed.
     #     ###if statement required to handle the constraints that don't exist due to lw clustering
     #     # if sum(pe.value(model.p_numbers_req_dams[k28,k29,v1,a,n1,w8,i,y1,g1,w9]) for k28 in model.s_k2_birth_dams for n1 in model.s_nut_dams for w8 in model.s_lw_dams if pe.value(model.p_numbers_req_dams[k28,k29,v1,a,n1,w8,i,y1,g1,w9]) !=0) ==0 and sum(pe.value(model.p_numbers_prov_dams[k28,k29,t1,v1_prev,a,n1,w8,i,y1,g1,w9])
     #     #         for t1 in model.s_sale_dams for k28 in model.s_k2_birth_dams for n1 in model.s_nut_dams for w8 in model.s_lw_dams if pe.value(model.p_numbers_prov_dams[k28,k29,t1,v1_prev,a,n1,w8,i,y1,g1,w9]) !=0)==0:
@@ -1115,7 +1114,7 @@ def f_stock_emissions(model,q,s,p7,z):
     #         return pe.Constraint.Skip
     #     else: return con
     # start=time.time()
-    # # model.con_damR = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k2_birth_dams, model.s_dvp_dams, model.s_wean_times, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, model.s_lw_dams, rule=damR1, doc='transfer of off to dam and dam from last dvp to current dvp.')
+    # # model.con_damR = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k2_birth_dams, model.s_dvp_dams, model.s_wean_times, model.s_tol, model.s_gen_merit, model.s_groups_dams, model.s_lw_dams, rule=damR1, doc='transfer of off to dam and dam from last dvp to current dvp.')
     # end=time.time()
     # print('method 1: ',end-start)
 
@@ -1135,7 +1134,7 @@ def f_stock_emissions(model,q,s,p7,z):
     #                for t1 in model.s_sale_dams for k28 in model.s_k2_birth_dams for n1 in model.s_nut_dams for w8 in model.s_lw_dams
     #                if pe.value(model.p_numbers_req_dams[k28,k29,v1,a,n1,w8,i,y1,g1,w9]) !=0) <= 0
     # start=time.time()
-    # model.con_damR = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k2_birth_dams, model.s_dvp_dams, model.s_wean_times, model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, model.s_lw_dams, rule=damR2, doc='transfer of off to dam and dam from last dvp to current dvp.')
+    # model.con_damR = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k2_birth_dams, model.s_dvp_dams, model.s_wean_times, model.s_tol, model.s_gen_merit, model.s_groups_dams, model.s_lw_dams, rule=damR2, doc='transfer of off to dam and dam from last dvp to current dvp.')
     # end=time.time()
     # print('method 2: ',end-start)
 

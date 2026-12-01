@@ -11822,7 +11822,6 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
     params['i_idx'] = keys_i
     params['p8_idx'] = keys_p8
     params['g_idx_sire'] = keys_g0
-    params['y_idx_sire'] = keys_y0
     params['dvp_idx_dams'] = keys_v1
     params['w_idx_dams'] = keys_lw1
     params['startw_idx_dams'] = keys_lw1[0:w_start_len1]
@@ -11832,12 +11831,11 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
     params['g_idx_yatf'] = keys_g2
     params['k2_idx_dams'] = keys_k2
     params['t_idx_dams'] = keys_t1
-    params['y_idx_dams'] = keys_y1
+    params['y_idx'] = keys_y1
     params['dvp_idx_offs'] = keys_v3
     params['g_idx_offs'] = keys_g3
     params['k3_idx_offs'] = keys_k3
     params['k5_idx_offs'] = keys_k5
-    params['y_idx_offs'] = keys_y3
     params['x_idx_offs'] = keys_x
 
     ##fixed infrastructure

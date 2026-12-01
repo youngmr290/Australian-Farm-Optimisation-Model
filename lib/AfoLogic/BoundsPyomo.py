@@ -207,11 +207,11 @@ def f1_boundarypyomo_local(params, model):
                     wg_dse = sum((sum(model.v_sire[q,s,g0] * model.p_dse_sire[p6,z,g0] for g0 in model.s_groups_sire if pe.value(model.p_dse_sire[p6,z,g0])!=0)
                              + sum(sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_dse_dams[k2,p6,t1,v1,a,n1,w1,z,i,y1,g1]
                                        for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for n1 in model.s_nut_dams
-                                       for w1 in model.s_lw_dams for y1 in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                                       for w1 in model.s_lw_dams for y1 in model.s_gen_merit for g1 in model.s_groups_dams
                                        if pe.value(model.p_dse_dams[k2,p6,t1,v1,a,n1,w1,z,i,y1,g1])!=0)
                                   + sum(model.v_offs[q,s,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3] * model.p_dse_offs[k3,k5,p6,t3,v3,n3,w3,z,i,a,x,y3,g3]
                                         for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t3 in model.s_sale_offs for v3 in model.s_dvp_offs
-                                        for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs
+                                        for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs
                                         if pe.value(model.p_dse_offs[k3,k5,p6,t3,v3,n3,w3,z,i,a,x,y3,g3])!=0)
                                  for a in model.s_wean_times for i in model.s_tol))
                                  * model.p_wg_propn_p6z[p6, z] * model.p_a_p6_p7[p7,p6,z] * model.p_season_seq_prob_qszp7[q,s,z,p7]
@@ -259,7 +259,7 @@ def f1_boundarypyomo_local(params, model):
                            for q in model.s_sequence_year for s in model.s_sequence for k2 in model.s_k2_birth_dams
                            for t in model.s_sale_dams for v in model.s_dvp_dams for a in model.s_wean_times
                            for n in model.s_nut_dams for w8 in model.s_lw_dams for z in model.s_season_types
-                           for i in model.s_tol for y in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                           for i in model.s_tol for y in model.s_gen_merit for g1 in model.s_groups_dams
                            if pe.value(model.p_mask_dams[k2,t,v,w8,z,g1]) == 1 and v in prejoin_v #only sum the numbers once per year (at prejoining)
                            ) == bnd_total_dams
             model.con_total_dams_eqbound = pe.Constraint(rule=f_total_dams_eqbound, doc='total number of dams')
@@ -301,7 +301,7 @@ def f1_boundarypyomo_local(params, model):
                     and any(pe.value(model.p_mask_dams[k2,t,v,w8,z,g1]) != 0 for w8 in model.s_lw_dams)):
                     return sum(model.v_dams[q,s,k2,t,v,a,n,w8,z,i,y,g1]
                                for a in model.s_wean_times for n in model.s_nut_dams for w8 in model.s_lw_dams
-                               for i in model.s_tol for y in model.s_gen_merit_dams
+                               for i in model.s_tol for y in model.s_gen_merit
                                if pe.value(model.p_mask_dams[k2,t,v,w8,z,g1]) == 1
                                ) >= model.p_dams_lobound[t,v,z,g1]
                 else:
@@ -345,7 +345,7 @@ def f1_boundarypyomo_local(params, model):
                     and any(pe.value(model.p_mask_dams[k2,t,v,w8,z,g1]) != 0 for w8 in model.s_lw_dams)):
                     return sum(model.v_dams[q,s,k2,t,v,a,n,w8,z,i,y,g1]
                                for a in model.s_wean_times for n in model.s_nut_dams for w8 in model.s_lw_dams
-                               for i in model.s_tol for y in model.s_gen_merit_dams
+                               for i in model.s_tol for y in model.s_gen_merit
                                if pe.value(model.p_mask_dams[k2,t,v,w8,z,g1]) == 1 #if removes the masked out dams so they don't show up in .lp output.
                                ) <= model.p_dams_upbound[k2,t,v,z,g1]
                 else:
@@ -394,7 +394,7 @@ def f1_boundarypyomo_local(params, model):
                         and any(pe.value(model.p_mask_offs[k3,v,w8,z,x,g3]) != 0 for w8 in model.s_lw_offs)):
                     return sum(model.v_offs[q,s,k3,k5,t,v,n3,w8,z,i,a,x,y3,g3]
                                for a in model.s_wean_times for n3 in model.s_nut_offs
-                               for w8 in model.s_lw_offs for i in model.s_tol for y3 in model.s_gen_merit_offs
+                               for w8 in model.s_lw_offs for i in model.s_tol for y3 in model.s_gen_merit
                                if pe.value(model.p_mask_offs[k3,v,w8,z,x,g3]) == 1
                                ) >= model.p_offs_lobound[k3,t,v,z,x,g3]
                 else:
@@ -443,7 +443,7 @@ def f1_boundarypyomo_local(params, model):
                 if pe.value(model.p_wyear_inc_qs[q, s]) and pe.value(model.p_offs_upbound[k3,t,v,z,x,g3])<999999:
                     return sum(model.v_offs[q,s,k3,k5,t,v,n3,w8,z,i,a,x,y3,g3]
                                for k5 in model.s_k5_birth_offs for a in model.s_wean_times for n3 in model.s_nut_offs
-                               for w8 in model.s_lw_offs for i in model.s_tol for y3 in model.s_gen_merit_offs
+                               for w8 in model.s_lw_offs for i in model.s_tol for y3 in model.s_gen_merit
                                ) <= model.p_offs_upbound[k3,t,v,z,x,g3]
                 else:
                     return pe.Constraint.Skip
@@ -496,7 +496,7 @@ def f1_boundarypyomo_local(params, model):
                 if pe.value(model.p_wyear_inc_qs[q, s]) and total_dams_scanned != 999999:
                     return sum(model.v_dams[q,s,k28,t,v,a,n,w8,z,i,y,g1] for k28 in model.s_k2_birth_dams for t in model.s_sale_dams
                                for v in model.s_dvp_dams for a in model.s_wean_times for n in model.s_nut_dams for w8 in model.s_lw_dams
-                               for i in model.s_tol for y in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                               for i in model.s_tol for y in model.s_gen_merit for g1 in model.s_groups_dams
                                if pe.value(model.p_mask_dams[k28,t,v,w8,z,g1]) == 1 and v in scan_v and k28 != 'NM-0') \
                        == total_dams_scanned
                 else:
@@ -529,17 +529,17 @@ def f1_boundarypyomo_local(params, model):
                     dams_retained = sum(model.v_dams[q, s, k28, t_retained, v, a, n, w8, z, i, y, g1]   #number of dams retained in the v prior to next-prejoining (this final_v)
                                 for k28 in model.s_k2_birth_dams for t_retained in model.s_retained_t_dams
                                 for a in model.s_wean_times for n in model.s_nut_dams for w8 in model.s_lw_dams
-                                for i in model.s_tol for y in model.s_gen_merit_dams
+                                for i in model.s_tol for y in model.s_gen_merit
                                 if pe.value(model.p_mask_dams[k28,t_retained,v,w8,z,g1]) == 1)
                     dams_sold_t0 = sum(model.v_dams[q, s, k28, 't0', vs, a, n, w8, z, i, y, g1]   #number of dams sold from the t0 set during the reproduction cycle (beginning of period)
                                 for k28 in model.s_k2_birth_dams for vs in v_sales
                                 for a in model.s_wean_times for n in model.s_nut_dams for w8 in model.s_lw_dams
-                                for i in model.s_tol for y in model.s_gen_merit_dams
+                                for i in model.s_tol for y in model.s_gen_merit
                                 if pe.value(model.p_mask_dams[k28, 't0', vs, w8, z, g1]) == 1)
                     dams_sold_t1 = sum(model.v_dams[q, s, k28, 't1', vs, a, n, w8, z, i, y, g1]      #number of dams sold from the t1 set during the reproduction cycle (empty)
                                 for k28 in model.s_k2_birth_dams for vs in v_sales
                                 for a in model.s_wean_times for n in model.s_nut_dams for w8 in model.s_lw_dams
-                                for i in model.s_tol for y in model.s_gen_merit_dams
+                                for i in model.s_tol for y in model.s_gen_merit
                                 if pe.value(model.p_mask_dams[k28,'t1',vs,w8,z,g1]) == 1)
                     return dams_retained == model.p_prop_dams_retained[v,z,g1] * (dams_retained + dams_sold_t0 + dams_sold_t1)
             model.con_propn_dams_retained = pe.Constraint(model.s_sequence_year, model.s_sequence,
@@ -563,11 +563,11 @@ def f1_boundarypyomo_local(params, model):
                 else:
                     return sum(model.v_dams[q,s,'NM-0',t,v,a,n,w8,z,i,y,g1] for t in model.s_sale_dams
                                for a in model.s_wean_times for n in model.s_nut_dams for w8 in model.s_lw_dams
-                               for i in model.s_tol for y in model.s_gen_merit_dams
+                               for i in model.s_tol for y in model.s_gen_merit
                                if pe.value(model.p_mask_dams['NM-0',t,v,w8,z,g1]) == 1
                                ) == sum(model.v_dams[q,s,k2,t,v,a,n,w8,z,i,y,g1] for k2 in model.s_k2_birth_dams for t in model.s_sale_dams
                                for a in model.s_wean_times for n in model.s_nut_dams for w8 in model.s_lw_dams
-                               for i in model.s_tol for y in model.s_gen_merit_dams
+                               for i in model.s_tol for y in model.s_gen_merit
                                if pe.value(model.p_mask_dams[k2,t,v,w8,z,g1]) == 1) * (1 - model.p_prop_dams_mated[v,z,g1])
             model.con_propn_dams_mated = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_dvp_dams, model.s_season_types, model.s_groups_dams, rule=f_propn_dams_mated,
                                                        doc='proportion of dams mated')
@@ -584,7 +584,7 @@ def f1_boundarypyomo_local(params, model):
              
              This constraint is equal to and really says only retain drys that are not twice dry.'''
             ###build param - inf values are skipped in the constraint building so inf means the model can optimise the propn mated
-            model.p_prop_twice_dry_dams = pe.Param(model.s_dvp_dams, model.s_season_types, model.s_tol, model.s_gen_merit_dams,
+            model.p_prop_twice_dry_dams = pe.Param(model.s_dvp_dams, model.s_season_types, model.s_tol, model.s_gen_merit,
                                                    model.s_groups_dams, default=0, initialize=params['stock']['p_prop_twice_dry_dams'])
 
             l_v1 = list(model.s_dvp_dams)
@@ -612,7 +612,7 @@ def f1_boundarypyomo_local(params, model):
                     return pe.Constraint.Skip
             model.con_propn_drys_sold = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_dvp_dams
                                                       , model.s_lw_dams, model.s_season_types, model.s_tol
-                                                      , model.s_gen_merit_dams, model.s_groups_dams, rule=f_propn_drys_sold
+                                                      , model.s_gen_merit, model.s_groups_dams, rule=f_propn_drys_sold
                                                       , doc='proportion of dry dams sold each year')
 
         ##bound to fix a proportion of single (& twin) ewes to be sold. To represent the sale of dry ewes without
@@ -629,7 +629,7 @@ def f1_boundarypyomo_local(params, model):
              This constraint is representing retaining dams that didn't GBAL, except that difference in post weaning LWC aren't represented in the sale animals.'''
             ###build param - inf values are skipped in the constraint building so inf means the model can optimise the propn mated
             model.p_min_prop_single_dams_sold = pe.Param(model.s_dvp_dams, model.s_season_types, model.s_tol,
-                                                   model.s_gen_merit_dams, model.s_groups_dams, default=0,
+                                                   model.s_gen_merit, model.s_groups_dams, default=0,
                                                    initialize=params['stock']['p_min_prop_single_dams_sold'])
 
             l_v1 = list(model.s_dvp_dams)
@@ -658,7 +658,7 @@ def f1_boundarypyomo_local(params, model):
 
             model.con_propn_singles_sold = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_dvp_dams
                                                       , model.s_lw_dams, model.s_season_types, model.s_tol
-                                                      , model.s_gen_merit_dams, model.s_groups_dams, rule=f_propn_singles_sold
+                                                      , model.s_gen_merit, model.s_groups_dams, rule=f_propn_singles_sold
                                                       , doc='proportion of single dams sold each year')
 
 
@@ -676,7 +676,7 @@ def f1_boundarypyomo_local(params, model):
              This constraint is representing retaining dams that didn't GBAL, except that difference in post weaning LWC aren't represented in the sale animals.'''
             ###build param - inf values are skipped in the constraint building so inf means the model can optimise the propn mated
             model.p_min_prop_twin_dams_sold = pe.Param(model.s_dvp_dams, model.s_season_types, model.s_tol,
-                                                   model.s_gen_merit_dams,
+                                                   model.s_gen_merit,
                                                    model.s_groups_dams, default=0,
                                                    initialize=params['stock']['p_min_prop_twin_dams_sold'])
 
@@ -706,7 +706,7 @@ def f1_boundarypyomo_local(params, model):
 
             model.con_propn_twins_sold = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_dvp_dams
                                                       , model.s_lw_dams, model.s_season_types, model.s_tol
-                                                      , model.s_gen_merit_dams, model.s_groups_dams, rule=f_propn_twins_sold
+                                                      , model.s_gen_merit, model.s_groups_dams, rule=f_propn_twins_sold
                                                       , doc='proportion of twin dams sold each year')
 
         ##bound to force the retention of drys until the dvp when other ewes are sold.
@@ -714,7 +714,7 @@ def f1_boundarypyomo_local(params, model):
         if bnd_dry_retained_inc:
             ###build param
             model.p_prop_dry_t0_dams = pe.Param(model.s_dvp_dams, model.s_wean_times, model.s_nut_dams, model.s_lw_dams
-                                                , model.s_season_types, model.s_tol, model.s_gen_merit_dams
+                                                , model.s_season_types, model.s_tol, model.s_gen_merit
                                                 , model.s_groups_dams, default=0, initialize=params['stock']['p_prop_dry_t0_dams'])
             model.p_drys_retained = pe.Param(model.s_dvp_dams, model.s_season_types, model.s_groups_dams
                                              ,default=0, initialize=params['stock']['p_drys_retained'])
@@ -727,12 +727,12 @@ def f1_boundarypyomo_local(params, model):
                 if (pe.value(model.p_wyear_inc_qs[q, s]) and any(pe.value(model.p_mask_dams['00-0','t0',v,w,z,g1])!=0 for w in model.s_lw_dams)
                         and pe.value(model.p_drys_retained[v,z,g1])!=0):
                     return sum(model.v_dams[q,s,'00-0','t0',v,a,n,w,z,i,y,g1]
-                               for a in model.s_wean_times for n in model.s_nut_dams for w in model.s_lw_dams for y in model.s_gen_merit_dams
+                               for a in model.s_wean_times for n in model.s_nut_dams for w in model.s_lw_dams for y in model.s_gen_merit
                                if pe.value(model.p_mask_dams['00-0','t0',v,w,z,g1]) == 1
                                ) <= max(model.p_prop_dry_t0_dams[v,a,n,w,z,i,y,g1] for a in model.s_wean_times for n in model.s_nut_dams  #take max to reduce size. Needs to be max so that all drys can be sold. This will allow a tiny bit of slippage (can sell more slightly more drys than the exact dry propn)
-                                        for w in model.s_lw_dams for y in model.s_gen_merit_dams) * sum(model.v_dams[q,s,k2,'t0',v,a,n,w,z,i,y,g1]
+                                        for w in model.s_lw_dams for y in model.s_gen_merit) * sum(model.v_dams[q,s,k2,'t0',v,a,n,w,z,i,y,g1]
                                         for k2 in model.s_k2_birth_dams for a in model.s_wean_times for n in model.s_nut_dams
-                                        for w in model.s_lw_dams for y in model.s_gen_merit_dams
+                                        for w in model.s_lw_dams for y in model.s_gen_merit
                                         if pe.value(model.p_mask_dams['00-0','t0',v,w,z,g1]) == 1) #sums the k2 axis except for drys.
                 else:
                     return pe.Constraint.Skip
@@ -762,11 +762,11 @@ def f1_boundarypyomo_local(params, model):
                     dse = sum((sum(model.v_sire[q,s,g0] * model.p_dse_sire[p6,z,g0] for g0 in model.s_groups_sire if pe.value(model.p_dse_sire[p6,z,g0])!=0)
                              + sum(sum(model.v_dams[q,s,k2,t1,v1,a,n1,w1,z,i,y1,g1] * model.p_dse_dams[k2,p6,t1,v1,a,n1,w1,z,i,y1,g1]
                                        for k2 in model.s_k2_birth_dams for t1 in model.s_sale_dams for v1 in model.s_dvp_dams for n1 in model.s_nut_dams
-                                       for w1 in model.s_lw_dams for y1 in model.s_gen_merit_dams for g1 in model.s_groups_dams
+                                       for w1 in model.s_lw_dams for y1 in model.s_gen_merit for g1 in model.s_groups_dams
                                        if pe.value(model.p_dse_dams[k2,p6,t1,v1,a,n1,w1,z,i,y1,g1])!=0)
                                   + sum(model.v_offs[q,s,k3,k5,t3,v3,n3,w3,z,i,a,x,y3,g3] * model.p_dse_offs[k3,k5,p6,t3,v3,n3,w3,z,i,a,x,y3,g3]
                                         for k3 in model.s_k3_damage_offs for k5 in model.s_k5_birth_offs for t3 in model.s_sale_offs for v3 in model.s_dvp_offs
-                                        for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit_offs for g3 in model.s_groups_offs
+                                        for n3 in model.s_nut_offs for w3 in model.s_lw_offs for x in model.s_gender for y3 in model.s_gen_merit for g3 in model.s_groups_offs
                                         if pe.value(model.p_dse_offs[k3,k5,p6,t3,v3,n3,w3,z,i,a,x,y3,g3])!=0)
                                  for a in model.s_wean_times for i in model.s_tol))
                             * model.p_wg_propn_p6z[p6,z] * model.p_a_p6_p7[p7,p6,z] * model.p_season_seq_prob_qszp7[q,s,z,p7]
@@ -783,14 +783,14 @@ def f1_boundarypyomo_local(params, model):
             ###initilise
             model.p_lw_diff_from_target_k2tva1nwziyg1 = pe.Param(model.s_k2_birth_dams, model.s_sale_dams,
                                         model.s_dvp_dams, model.s_wean_times, model.s_nut_dams,
-                                        model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit_dams,
+                                        model.s_lw_dams, model.s_season_types, model.s_tol, model.s_gen_merit,
                                         model.s_groups_dams,
                                         initialize=params['stock']['p_lw_diff_from_target_k2tva1nwziyg1'], default=0.0, mutable=False,
                                         doc='')
             model.p_lw_diff_from_target_k3k5tvnwziaxyg3 = pe.Param(model.s_k3_damage_offs, model.s_k5_birth_offs,
                                         model.s_sale_offs, model.s_dvp_offs, model.s_nut_offs, model.s_lw_offs,
                                         model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender,
-                                        model.s_gen_merit_offs, model.s_groups_offs,
+                                        model.s_gen_merit, model.s_groups_offs,
                                         initialize=params['stock']['p_lw_diff_from_target_k3k5tvnwziaxyg3'], default=0.0, mutable=False,
                                         doc='')
             ###constraint
@@ -805,7 +805,7 @@ def f1_boundarypyomo_local(params, model):
                 else:
                     return pe.Constraint.Skip
             model.con_lw_dams_bound = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k2_birth_dams, model.s_sale_dams,
-                                                    model.s_dvp_dams, model.s_wean_times, model.s_season_types, model.s_tol, model.s_gen_merit_dams,
+                                                    model.s_dvp_dams, model.s_wean_times, model.s_season_types, model.s_tol, model.s_gen_merit,
                                                     model.s_groups_dams, rule=lw_dams_bound,
                                                     doc='target difference in LW compared to the base w (nut 0)')
 
@@ -820,7 +820,7 @@ def f1_boundarypyomo_local(params, model):
                 else:
                     return pe.Constraint.Skip
             model.con_lw_offs_bound = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k3_damage_offs, model.s_k5_birth_offs, model.s_sale_offs,
-                                                    model.s_dvp_offs, model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit_offs,
+                                                    model.s_dvp_offs, model.s_season_types, model.s_tol, model.s_wean_times, model.s_gender, model.s_gen_merit,
                                                     model.s_groups_offs, rule=lw_offs_bound,
                                                     doc='target difference in LW compared to the base w (nut 0)')
 
@@ -1068,7 +1068,7 @@ def f1_boundarypyomo_local(params, model):
                     return pe.Constraint.Skip
             model.con_dams_lobound_nm_fs_opt = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_retained_t_dams,
                     model.s_dvp_dams, model.s_startw_dams, model.s_season_types,
-                    model.s_tol, model.s_gen_merit_dams, model.s_groups_dams, rule=f_dam_lobound_nm_fs_opt, doc='min number of dams')
+                    model.s_tol, model.s_gen_merit, model.s_groups_dams, rule=f_dam_lobound_nm_fs_opt, doc='min number of dams')
 
             def f_dam_lobound_mated_fs_opt(model, q, s, t_, v, ws, z, i, y,  g1):
                 if (pe.value(model.p_wyear_inc_qs[q, s])
@@ -1084,7 +1084,7 @@ def f1_boundarypyomo_local(params, model):
                     return pe.Constraint.Skip
             model.con_dams_lobound_mated_fs_opt = pe.Constraint(model.s_sequence_year, model.s_sequence,
                     model.s_retained_t_dams, model.s_dvp_dams, model.s_startw_dams, model.s_season_types, model.s_tol,
-                    model.s_gen_merit_dams, model.s_groups_dams, rule=f_dam_lobound_mated_fs_opt, doc='min number of dams')
+                    model.s_gen_merit, model.s_groups_dams, rule=f_dam_lobound_mated_fs_opt, doc='min number of dams')
 
 
             ##min sale bound - all v. The reason sales are a min proportion rather than a min numbers is because animals may not exist across all k2 (e.g. triplets)
@@ -1103,7 +1103,7 @@ def f1_boundarypyomo_local(params, model):
                     return pe.Constraint.Skip
             model.con_min_propn_dams_sold_fs_opt = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k2_birth_dams
                                                       , model.s_sale_t_dams, model.s_dvp_dams, model.s_startw_dams, model.s_season_types, model.s_tol
-                                                      , model.s_gen_merit_dams, model.s_groups_dams, rule=f_min_propn_dams_sold_fs_opt
+                                                      , model.s_gen_merit, model.s_groups_dams, rule=f_min_propn_dams_sold_fs_opt
                                                       , doc='min proportion of dams sold each opportunity')
 
             #Max sale propn - to ensure the model doesn't sell a whole group of animals (ie triplets) and therefore doesn't generate optimal fs.
@@ -1122,7 +1122,7 @@ def f1_boundarypyomo_local(params, model):
                     return pe.Constraint.Skip
             model.con_max_propn_dams_sold_fs_opt = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k2_birth_dams
                                                       , model.s_sale_t_dams, model.s_dvp_dams, model.s_startw_dams, model.s_season_types, model.s_tol
-                                                      , model.s_gen_merit_dams, model.s_groups_dams, rule=f_max_propn_dams_sold_fs_opt
+                                                      , model.s_gen_merit, model.s_groups_dams, rule=f_max_propn_dams_sold_fs_opt
                                                       , doc='max proportion of dams sold each opportunity')
 
 
@@ -1144,7 +1144,7 @@ def f1_boundarypyomo_local(params, model):
                     return pe.Constraint.Skip
             model.con_offs_lobound_fs_opt = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k3_damage_offs
                                                    , model.s_k5_birth_offs, model.s_dvp_offs
-                                                   , model.s_startw_offs, model.s_season_types, model.s_tol, model.s_gen_merit_offs
+                                                   , model.s_startw_offs, model.s_season_types, model.s_tol, model.s_gen_merit
                                                    , model.s_gender, model.s_groups_offs
                                                    , rule=f_off_lobound_fs_opt, doc='min number of offs')
 
@@ -1164,5 +1164,5 @@ def f1_boundarypyomo_local(params, model):
                     return pe.Constraint.Skip
             model.con_min_propn_offs_sold_fs_opt = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k3_damage_offs, model.s_k5_birth_offs
                                                       , model.s_sale_t_offs, model.s_dvp_offs, model.s_startw_offs, model.s_season_types, model.s_tol
-                                                      , model.s_gen_merit_offs, model.s_gender, model.s_groups_offs, rule=f_min_propn_offs_sold_fs_opt
+                                                      , model.s_gen_merit, model.s_gender, model.s_groups_offs, rule=f_min_propn_offs_sold_fs_opt
                                                       , doc='proportion of offs sold each opportunity')
