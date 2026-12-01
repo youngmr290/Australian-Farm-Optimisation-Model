@@ -571,4 +571,6 @@ def f1_trees(params,r_vals):
     params['p_tree_fixed_cashflow_p7z'] = fun.f1_make_pyomo_dict(tree_fixed_cashflow_p7z, arrays_p7z)
     params['p_tree_fixed_wc_c0p7z'] = fun.f1_make_pyomo_dict(tree_fixed_wc_c0p7z, arrays_c0p7z)
 
-    
+    # Use the same annual per-hectare coefficients as the farm emissions report.
+    net_co2e_l = r_vals['tree_co2e_fuel'] - r_vals['tree_co2_sequestration_l'] + r_vals['tree_co2e_sold_l']
+    params['p_tree_net_co2e_l'] = fun.f1_make_pyomo_dict(net_co2e_l, [keys_l])

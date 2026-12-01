@@ -210,7 +210,7 @@ def f_rot_emissions(model, q, s, p7, z):
 
     Use in con_emissions see BoundsPyomo.py
     '''
-    rot_co2e = sum((model.p_co2e_phase_fuel_zrl[z, l, r] + model.p_co2e_phase_fert_r[z,r,l]) * model.v_phase_change_increase[q, s, p7, z, r, l]
+    rot_co2e = sum((model.p_co2e_phase_fuel_zrl[z, r, l] + model.p_co2e_phase_fert_zrl[z, r, l]) * model.v_phase_change_increase[q, s, p7, z, r, l]
                    for r in model.s_phases for l in model.s_lmus)
 
     return rot_co2e

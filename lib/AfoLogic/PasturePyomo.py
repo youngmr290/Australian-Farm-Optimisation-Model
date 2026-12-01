@@ -519,13 +519,16 @@ def f_pas_emissions(model,q,s,p6,z):
 
     Used in global constraint (con_emissions). See BoundPyomo
     '''
-    return sum(sum(sum(model.v_greenpas_ha[q,s,f,g,o,p6,l,z,t] * model.p_co2e_grnpas_gop6lzt[q,f,g,o,p6,l,z,t] for g in model.s_grazing_int for o in model.s_foo_levels for l in model.s_lmus) \
-                    + sum(sum(model.v_drypas_consumed[q,s,f,d,p6,z,l,t] * model.p_co2e_drypas_cons_dp6zt[f,d,p6,z,t] for l in model.s_lmus) \
-                          + model.v_nap_consumed[q,s,f,d,p6,z,t] * model.p_co2e_drypas_cons_dp6zt[f,d,p6,z,t] for d in model.s_dry_groups)
-                          + sum(model.v_phase_change_increase[q,s,p7,z,r,l] * model.p_co2e_pas_residue_v_phase_growth_qp6lrzt[q,p6,l,r,z,t]
-                                for r in model.s_phases for p7 in model.s_season_periods for l in model.s_lmus
-                                if pe.value(model.p_mask_season_p7z[p7,z])!=0)
-                          for t in model.s_pastures)\
-                + sum(model.v_poc[q,s,f,p6,l,z] * model.p_co2e_poc_p6z[f,p6,z] for l in model.s_lmus)
-               for f in model.s_feed_pools)
+    green = sum(model.v_greenpas_ha[q,s,f,g,o,p6,l,z,t] * model.p_co2e_grnpas_gop6lzt[q,g,o,p6,l,z,t]
+                for f in model.s_feed_pools for t in model.s_pastures for g in model.s_grazing_int
+                for o in model.s_foo_levels for l in model.s_lmus)
+    dry = sum((sum(model.v_drypas_consumed[q,s,f,d,p6,z,l,t] for l in model.s_lmus)
+               + model.v_nap_consumed[q,s,f,d,p6,z,t]) * model.p_co2e_drypas_cons_dp6zt[d,p6,z,t]
+              for f in model.s_feed_pools for t in model.s_pastures for d in model.s_dry_groups)
+    residue = sum(model.v_phase_change_increase[q,s,p7,z,r,l] * model.p_co2e_pas_residue_v_phase_growth_qp6lrzt[q,p6,l,r,z,t]
+                  for p7 in model.s_season_periods if pe.value(model.p_mask_season_p7z[p7,z])
+                  for t in model.s_pastures for r in model.s_phases for l in model.s_lmus)
+    poc = sum(model.v_poc[q,s,f,p6,l,z] * model.p_co2e_poc_p6z[p6,z]
+              for f in model.s_feed_pools for l in model.s_lmus)
+    return green + dry + residue + poc
 

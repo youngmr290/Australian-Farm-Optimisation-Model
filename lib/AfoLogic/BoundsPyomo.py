@@ -74,8 +74,7 @@ def f1_boundarypyomo_local(params, model):
     cont_phase_bound_inc = np.any(sen.sav['max_yr_cont_k'] != '-') #bound to limit the number of years of a contunuous rotation
     crop_area_bound_inc = np.any(sen.sav['bnd_crop_area_qk1'] != '-') or np.any(sen.sav['bnd_crop_area_percent_qk1'] != '-')  # controls if crop area bnd is included.(which is the sum of all the phases for that crop)
     biomass_graze_bound_inc = np.any(sen.sav['bnd_biomass_graze_k1'] != '-')   # controls if biomass grazed bnd is included.(which is the proportion of crop biomass that is grazed)
-    #todo need to make this input below in uinp. Then test the constraint works as expected.
-    emissions_bnd_inc = False#uinp.emissions['co2e_limit']>0  # controls if total farm emissions are constrained.
+    emissions_bnd_inc = sen.sav['bnd_co2e_limit'] != '-'  # controls if total farm emissions are constrained.
     bnd_fs_opt_inc = sen.sav['bnd_fs_opt_inc']  # implement the extra constraints and RHS for fs Optimisation
 
 
@@ -977,28 +976,42 @@ def f1_boundarypyomo_local(params, model):
 
 
         if emissions_bnd_inc:
-            def emissions(model,q,s):
-                '''
-                Constrains total farm co2e emissions.
+            co2e_limit = float(sen.sav['bnd_co2e_limit'])
+            if not np.isfinite(co2e_limit):
+                raise ValueError("bnd_co2e_limit must be a finite number or '-'")
 
-                p7 axis required due to season clustering.
+            def emissions(model, q):
+                # Stage probabilities include the probability of reaching each sequence history.
+                # Tree area and its annual emissions are shared across all stages and outcomes.
+                total = sum(model.v_tree_area_l[l] * model.p_tree_net_co2e_l[l] for l in model.s_lmus)
+                for s in model.s_sequence:
+                    if not pe.value(model.p_wyear_inc_qs[q, s]):
+                        continue
+                    for p7 in model.s_season_periods:
+                        for z in model.s_season_types:
+                            probability = pe.value(model.p_season_seq_prob_qszp7[q, s, z, p7])
+                            if not probability:
+                                continue
+                            feed = sum(
+                                (suppy.f_sup_emissions(model, q, s, p6, z)
+                                 + cgzpy.f_grazecrop_emissions(model, q, s, p6, z)
+                                 + stubpy.f_cropresidue_consumption_emissions(model, q, s, p6, z)
+                                 + slppy.f_saltbush_emissions(model, q, s, z, p6)
+                                 + paspy.f_pas_emissions(model, q, s, p6, z))
+                                * model.p_a_p6_p7[p7, p6, z]
+                                for p6 in model.s_feed_periods
+                                if pe.value(model.p_a_p6_p7[p7, p6, z])
+                            )
+                            total += probability * (
+                                feed + stkpy.f_stock_emissions(model, q, s, p7, z)
+                                + stubpy.f_cropresidue_production_emissions(model, q, s, p7, z)
+                                + phspy.f_rot_emissions(model, q, s, p7, z)
+                                + macpy.f_seeding_harv_fuel_emissions(model, q, s, p7, z)
+                            )
+                return (None, total, co2e_limit)
 
-                Note this constraint could be modified to constrain emission intensity or to constrain emissions from each enterprise.
-                '''
-                #TODO - need to add trees and carbon sold if carbon is sold it doesnt reduce farm footprint.
-                if pe.value(model.p_co2e_limit)>0:
-                    return sum((sum((suppy.f_sup_emissions(model,q,s,p6,z) + cgzpy.f_grazecrop_emissions(model,q,s,p6,z)
-                                     + stubpy.f_cropresidue_consumption_emissions(model,q,s,p6,z) + slppy.f_saltbush_emissions(model,q,s,z,p6)
-                                     + paspy.f_pas_emissions(model,q,s,p6,z))*model.p_a_p6_p7[p7,p6,z] for p6 in model.s_feed_periods)
-                                + stkpy.f_stock_emissions(model,q,s,p7,z) + stubpy.f_cropresidue_production_emissions(model,q,s,p7,z)
-                                + phspy.f_rot_emissions(model, q, s, p7, z) + macpy.f_seeding_harv_fuel_emissions(model, q, s, p7, z)) * model.p_season_seq_prob_qszp7[q,s,z,p7]
-                                for z in model.s_season_types for p7 in model.s_season_periods if pe.value(model.p_season_seq_prob_qszp7[q,s,z,p7]) != 0) <= uinp.emissions['co2e_limit']
-                else:
-                    return pe.Constraint.Skip
-            model.con_emissions = pe.Constraint(rule=emissions,doc='co2e emissions')
-
-
-
+            model.con_emissions = pe.Constraint(model.s_sequence_year, rule=emissions,
+                                                doc='Expected annual net farm emissions cap in kg CO2e')
 
 
 #-----------Bounds used for FS optimisation------------- #

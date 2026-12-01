@@ -252,7 +252,7 @@ def f_saltbush_emissions(model,q,s,z,p6):
 
     Used in global constraint (con_emissions). See BoundPyomo
     '''
-    return sum(model.v_tonnes_sb_consumed[q,s,z,p6,f,l] * model.co2e_sb_zp6[z,p6,f]
+    return sum(model.v_tonnes_sb_consumed[q,s,z,p6,f,l] * model.co2e_sb_zp6[z,p6]
                for f in model.s_feed_pools for l in model.s_lmus)
 
 def f_saltbush_selection(model,q,s,z,p6,f,l):

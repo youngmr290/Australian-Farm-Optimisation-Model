@@ -333,12 +333,15 @@ def f_seeding_harv_fuel_emissions(model, q, s, p7, z):
 
     Use in con_emissions see BoundsPyomo.py
     '''
-    harv_seeding_co2e = sum(model.p_co2e_fuel_harv * (model.v_harv_hours[q,s,z,p5,k] + model.v_contractharv_hours[q,s,z,p5,k])
-                            + sum(model.p_co2e_fuel_seeding_l[l] * (model.v_contractseeding_ha[q, s, z, p5, k, l] +
-                                  model.v_seeding_machdays[q, s, z, p5, k, l] * model.p_seeding_rate[k, l])
-                                  for l in model.s_lmus)
-                            * model.p_a_p5_p7[p7,p5,z] for k in model.s_crops for p5 in model.s_labperiods)
-    return harv_seeding_co2e
+    harvest = sum(model.p_co2e_fuel_harv
+                  * (model.v_harv_hours[q,s,z,p5,k] + model.v_contractharv_hours[q,s,z,p5,k])
+                  * model.p_a_p5_p7[p7,p5,z] for p5 in model.s_labperiods for k in model.s_crops)
+    seeding = sum(model.p_co2e_fuel_seeding_l[l]
+                  * (model.v_contractseeding_ha[q,s,z,p5,k,l]
+                     + model.v_seeding_machdays[q,s,z,p5,k,l] * model.p_seeding_rate[k,l])
+                  * model.p_a_p5_p7[p7,p5,z]
+                  for p5 in model.s_labperiods for k in model.s_landuses for l in model.s_lmus)
+    return harvest + seeding
 
 
 

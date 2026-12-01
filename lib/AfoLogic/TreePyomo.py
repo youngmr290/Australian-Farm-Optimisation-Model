@@ -37,6 +37,9 @@ def f1_treepyomo_local(params, model):
     model.p_tree_wc_c0p7zl = pe.Param(model.s_enterprises, model.s_season_periods, model.s_season_types, model.s_lmus, initialize=params['p_tree_wc_c0p7zl'], default = 0.0, mutable=True, doc='net working capital gain/loss from tree plantation')
     model.p_tree_fixed_wc_c0p7z = pe.Param(model.s_enterprises, model.s_season_periods, model.s_season_types, initialize=params['p_tree_fixed_wc_c0p7z'], default = 0.0, mutable=True, doc='fixed working capital gain/loss from tree plantation')
 
+    model.p_tree_net_co2e_l = pe.Param(model.s_lmus, initialize=params['p_tree_net_co2e_l'],
+                                      doc='Annual tree fuel less sequestration plus credits sold, in kg CO2e per hectare')
+
 
 
 #######################################################################################################################################################
