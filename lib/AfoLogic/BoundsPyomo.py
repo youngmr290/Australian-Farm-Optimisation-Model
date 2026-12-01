@@ -937,7 +937,7 @@ def f1_boundarypyomo_local(params, model):
                             == pas_area_l[l])
                 else:
                     return pe.Constraint.Skip
-            model.con_pas_bound = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_season_periods, model.s_season_types, model.s_lmus, rule=pas_bound,doc='bound pasture area by lmu')
+            model.con_pas_lmu_bound = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_season_periods, model.s_season_types, model.s_lmus, rule=pas_bound,doc='bound pasture area by lmu')
 
 
         ##bound to limit the number of years of cont lucerne (Nov24 inputs are based on 5yrs of lucerne)
