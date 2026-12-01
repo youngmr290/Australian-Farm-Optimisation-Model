@@ -122,8 +122,7 @@ def f1_machpyomo_local(params, model):
 
 def f_con_seed_period_days(model):
     '''
-    Constraint which acts to bound the variable that is the number of days seeding for each crop on each LMU
-    in each machinery period.
+    Constrains own-machinery seeding days across all land uses and LMUs in each machinery period.
 
     The number of days of seeding is limited by the length of each machinery period and the number
     of crop gear (ie two seeders allows you to seed twice as much). The constraint includes a factor
@@ -131,7 +130,7 @@ def f_con_seed_period_days(model):
     '''
     def seed_period_days(model,q,s,p,z):
         if pe.value(model.p_wyear_inc_qs[q, s]):
-            return sum(sum(model.v_seeding_machdays[q,s,z,p,k,l] for k in model.s_crops)for l in model.s_lmus) <= \
+            return sum(model.v_seeding_machdays[q,s,z,p,k,l] for k in model.s_landuses for l in model.s_lmus) <= \
             model.p_seed_days[p,z] * model.p_number_seeding_gear * (1 - model.p_seeding_delays)
         else:
             return pe.Constraint.Skip
