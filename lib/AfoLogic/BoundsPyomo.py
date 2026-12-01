@@ -976,9 +976,10 @@ def f1_boundarypyomo_local(params, model):
 
 
         if emissions_bnd_inc:
-            co2e_limit = float(sen.sav['bnd_co2e_limit'])
-            if not np.isfinite(co2e_limit):
-                raise ValueError("bnd_co2e_limit must be a finite number or '-'")
+            # The SAV matches the report (tonnes); model emissions coefficients are in kg.
+            co2e_limit_kg = float(sen.sav['bnd_co2e_limit']) * 1000
+            if not np.isfinite(co2e_limit_kg):
+                raise ValueError("bnd_co2e_limit must be a finite number in tonnes CO2e or '-'")
 
             def emissions(model, q):
                 # Stage probabilities include the probability of reaching each sequence history.
@@ -1008,7 +1009,7 @@ def f1_boundarypyomo_local(params, model):
                                 + phspy.f_rot_emissions(model, q, s, p7, z)
                                 + macpy.f_seeding_harv_fuel_emissions(model, q, s, p7, z)
                             )
-                return (None, total, co2e_limit)
+                return (None, total, co2e_limit_kg)
 
             model.con_emissions = pe.Constraint(model.s_sequence_year, rule=emissions,
                                                 doc='Expected annual net farm emissions cap in kg CO2e')
