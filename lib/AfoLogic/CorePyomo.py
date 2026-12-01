@@ -545,7 +545,8 @@ def f1_grain_wc(model,q,s,c0,p7,z):
 
 def f1_sup_minroe(model,q,s,p7,z):
     ##cost of grain for livestock enterprise. Note grain purchased cost more because of transport fees than grain transferred from crop enterprise.
-    return sum(((sum(model.v_sup_con[q,s,z,k3,f,p6] for f in model.s_feed_pools for p6 in model.s_feed_periods)
+    return sum(((sum(model.v_sup_con[q,s,z,k3,f,p6] * model.p_a_p6_p7[p7,p6,z] * model.p_sup_s2[k3,s2]
+                     for f in model.s_feed_pools for p6 in model.s_feed_periods)
                  - model.v_buy_product[q,s,p7,z,k3,s2]) * sum(model.p_grain_price[q,p7,z,k3,s2,c1] * model.p_prob_c1[c1] for c1 in model.s_c1) if k3 in model.s_crops else 0)
                + model.v_buy_product[q,s,p7,z,k3,s2] * sum(model.p_buy_grain_price[q,p7,z,k3,s2,c1]  * model.p_prob_c1[c1] for c1 in model.s_c1)
                for k3 in model.s_supp_feeds for s2 in model.s_biomass_uses)
