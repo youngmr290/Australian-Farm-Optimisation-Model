@@ -1315,11 +1315,13 @@ def f1_rot_fuel_emissions(r_vals):
     co2_phase_fuel_co2e_zrl, ch4_phase_fuel_co2e_zrl, n2o_phase_fuel_co2e_zrl = efun.f_fuel_emissions(phase_fuel_ha_zrl)
     total_co2e_phase_fuel_zrl = co2_phase_fuel_co2e_zrl + ch4_phase_fuel_co2e_zrl + n2o_phase_fuel_co2e_zrl
 
-    ##store r_vals - store as nupy
-    len_z = len(zfun.f_keys_z())
-    len_r = len(total_co2e_phase_fuel_zrl.index.levels[1])
-    len_l = len(total_co2e_phase_fuel_zrl.index.levels[2])
-    fun.f1_make_r_val(r_vals, total_co2e_phase_fuel_zrl.values.reshape(len_z, len_r, len_l), 'co2e_phase_fuel_zrl')
+    ##Align the report coefficients with the model's season, rotation and LMU order.
+    keys_z = zfun.f_keys_z()
+    keys_r = np.array(pinp.phases_r.index).astype('str')
+    keys_l = pinp.general['i_lmu_idx']
+    zrl = pd.MultiIndex.from_product([keys_z, keys_r, keys_l], names=['z', 'r', 'l'])
+    report_fuel_zrl = total_co2e_phase_fuel_zrl.reindex(zrl, fill_value=0).to_numpy()
+    fun.f1_make_r_val(r_vals, report_fuel_zrl.reshape(len(keys_z), len(keys_r), len(keys_l)), 'co2e_phase_fuel_zrl')
 
     return total_co2e_phase_fuel_zrl
 
