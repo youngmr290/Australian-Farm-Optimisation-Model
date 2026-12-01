@@ -93,7 +93,7 @@ def f1_boundarypyomo_local(params, model):
         model.p_mask_dams = pe.Param(model.s_k2_birth_dams, model.s_sale_dams, model.s_dvp_dams, model.s_lw_dams, model.s_season_types
                                      , model.s_groups_dams, default=0, initialize=params['stock']['p_mask_dams'])
         model.p_mask_offs = pe.Param(model.s_k3_damage_offs, model.s_dvp_offs, model.s_lw_offs, model.s_season_types
-                                     , model.s_gender, model.s_groups_dams, default=0, initialize=params['stock']['p_mask_offs'])
+                                     , model.s_gender, model.s_groups_offs, default=0, initialize=params['stock']['p_mask_offs'])
 
         ##rotations
         ###build bound if turned on
