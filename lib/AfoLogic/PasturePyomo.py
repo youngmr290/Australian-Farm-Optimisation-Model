@@ -24,6 +24,18 @@ def paspyomo_precalcs(params, r_vals, nv):
 
 def f1_paspyomo_local(params, model, MP_lp_vars):
     ''' Builds pyomo variables, parameters and constraints'''
+    # Only create consumption activities where dry feed can be removed.
+    dry_index = [key for key, removal in params['p_dry_removal_t_p6zt'].items() if removal]
+    model.s_dry_consumption_p6zt = pe.Set(dimen=3, initialize=dry_index)
+    model.s_dry_consumption_p6zlt = pe.Set(
+        dimen=4, initialize=((p6, z, l, t) for p6, z, t in dry_index for l in model.s_lmus))
+    pasture_types = {}
+    for p6, z, t in dry_index:
+        pasture_types.setdefault((p6, z), []).append(t)
+    model.s_dry_pastures_by_p6z = pe.Set(model.s_feed_periods, model.s_season_types,
+                                        initialize=lambda model, p6, z: pasture_types.get((p6, z), ()))
+    consumption_prefix = model.s_active_qs * model.s_feed_pools * model.s_dry_groups
+
     ###################
     # variable         #
     ###################
@@ -31,15 +43,12 @@ def f1_paspyomo_local(params, model, MP_lp_vars):
                                  model.s_foo_levels, model.s_feed_periods,
                                  model.s_lmus, model.s_season_types, model.s_pastures,bounds=(0,None),
                                  doc='hectares grazed each period for each grazing intensity on each soil in each period')
-    model.v_drypas_consumed = pe.Var(model.s_sequence_year, model.s_sequence, model.s_feed_pools, model.s_dry_groups,
-                                     model.s_feed_periods, model.s_season_types, model.s_lmus,
-                                     model.s_pastures, bounds=(0,None),
+    model.v_drypas_consumed = pe.Var(consumption_prefix * model.s_dry_consumption_p6zlt, bounds=(0,None),
                                      doc='tonnes of low and high quality dry feed consumed by each sheep pool in each feed period')
     model.v_drypas_transfer = pe.Var(model.s_sequence_year, model.s_sequence, model.s_dry_groups, model.s_feed_periods,
                                      model.s_season_types, model.s_lmus, model.s_pastures, bounds=(0,None),
                                      doc='tonnes of low and high quality dry feed at end of the period transferred to the following periods in each feed period')
-    model.v_nap_consumed = pe.Var(model.s_sequence_year, model.s_sequence, model.s_feed_pools, model.s_dry_groups,
-                                  model.s_feed_periods, model.s_season_types, model.s_pastures, bounds=(0,None),
+    model.v_nap_consumed = pe.Var(consumption_prefix * model.s_dry_consumption_p6zt, bounds=(0,None),
                                   doc='tonnes of low and high quality dry pasture on crop paddocks consumed by each sheep pool in each feed period')
     model.v_nap_transfer = pe.Var(model.s_sequence_year, model.s_sequence, model.s_dry_groups, model.s_feed_periods,
                                   model.s_season_types, model.s_pastures,bounds=(0,None),
@@ -286,7 +295,8 @@ def f_con_drypas_within(model):
                  + sum(-sum(model.v_greenpas_ha[q,s,f,g,o,p6_prev,l,z8,t] * model.p_senesce_grnha[q,d,g,o,p6_prev,l,z8,t]
                             * model.p_parentz_provwithin_fp[p6_prev,z8,z9] for z8 in model.s_season_types
                             for g in model.s_grazing_int for o in model.s_foo_levels)
-                       + model.v_drypas_consumed[q,s,f,d,p6,z9,l,t] * model.p_dry_removal_t[p6,z9,t] for f in model.s_feed_pools) \
+                       + (model.v_drypas_consumed[q,s,f,d,p6,z9,l,t] * model.p_dry_removal_t[p6,z9,t]
+                          if (p6,z9,t) in model.s_dry_consumption_p6zt else 0) for f in model.s_feed_pools) \
                  - sum(model.v_drypas_transfer[q,s,d,p6_prev,z8,l,t] * model.p_dry_transfer_prov_t[p6_prev,z8,t]
                        * model.p_parentz_provwithin_fp[p6_prev,z8,z9] for z8 in model.s_season_types) \
                  + model.v_drypas_transfer[q,s,d,p6,z9,l,t] * model.p_dry_transfer_req_t[p6,z9,t] <=0
@@ -338,7 +348,8 @@ def f_con_drypas_between(model, MP_lp_vars):
                             * (model.p_sequence_prov_qs8zs9[q_prev,s8,z8,s9] + model.p_endstart_prov_qsz[q_prev,s8,z8])
                             for z8 in model.s_season_types for s8 in model.s_sequence for g in model.s_grazing_int
                             for o in model.s_foo_levels if pe.value(model.p_wyear_inc_qs[q_prev,s8])!=0)
-                       + model.v_drypas_consumed[q,s9,f,d,p6,z9,l,t] * model.p_dry_removal_t[p6,z9,t] for f in model.s_feed_pools) \
+                       + (model.v_drypas_consumed[q,s9,f,d,p6,z9,l,t] * model.p_dry_removal_t[p6,z9,t]
+                          if (p6,z9,t) in model.s_dry_consumption_p6zt else 0) for f in model.s_feed_pools) \
                  - sum(v_drypas_transfer_hist[q_prev,s8,d,p6_prev,z8,l,t] * model.p_dry_transfer_prov_t[p6_prev,z8,t]
                        * model.p_parentz_provbetween_fp[p6_prev,z8,z9]
                        * (model.p_sequence_prov_qs8zs9[q_prev,s8,z8,s9] + model.p_endstart_prov_qsz[q_prev,s8,z8])
@@ -373,7 +384,8 @@ def f_con_nappas(model):
             return sum(sum(- model.v_phase_area[q,s,p7,z9,r,l] * model.p_nap[p7,q,d,p6,l,r,z9,t]
                            for r in model.s_phases for l in model.s_lmus for p7 in model.s_season_periods
                            if pe.value(model.p_nap[p7,q,d,p6,l,r,z9,t]) != 0)
-                       + model.v_nap_consumed[q,s,f,d,p6,z9,t] * model.p_dry_removal_t[p6,z9,t] for f in model.s_feed_pools) \
+                       + (model.v_nap_consumed[q,s,f,d,p6,z9,t] * model.p_dry_removal_t[p6,z9,t]
+                          if (p6,z9,t) in model.s_dry_consumption_p6zt else 0) for f in model.s_feed_pools) \
                    - sum(model.v_nap_transfer[q,s,d,p6_prev,z8,t] * model.p_dry_transfer_prov_t[p6_prev,z8,t]
                          * model.p_parentz_provwithin_fp[p6_prev,z8,z9] for z8 in model.s_season_types)   \
                    + model.v_nap_transfer[q,s,d,p6,z9,t] * model.p_dry_transfer_req_t[p6,z9,t] <=0
@@ -436,7 +448,8 @@ def f_pas_me(model,q,s,p6,f,z):
     Used in global constraint (con_me). See CorePyomo
     '''
     return sum(sum(sum(model.v_greenpas_ha[q,s,f,g,o,p6,l,z,t] * model.p_me_cons_grnha[q,f,g,o,p6,l,z,t] for g in model.s_grazing_int for o in model.s_foo_levels) \
-               + sum(model.v_drypas_consumed[q,s,f,d,p6,z,l,t] * model.p_dry_mecons_t[f,d,p6,z,t] for d in model.s_dry_groups) for t in model.s_pastures) \
+               + sum(model.v_drypas_consumed[q,s,f,d,p6,z,l,t] * model.p_dry_mecons_t[f,d,p6,z,t] for d in model.s_dry_groups
+                     if (p6,z,t) in model.s_dry_consumption_p6zt) for t in model.s_pastures) \
                + model.v_poc[q,s,f,p6,l,z] * model.p_poc_md[f,p6,z] for l in model.s_lmus) #have to sum lmu here again, otherwise other axis will broadcast
 
 def f_nappas_me(model,q,s,p6,f,z):
@@ -445,7 +458,7 @@ def f_nappas_me(model,q,s,p6,f,z):
 
     Used in global constraint (con_me). See CorePyomo
     '''
-    return sum(model.v_nap_consumed[q,s,f,d,p6,z,t] * model.p_dry_mecons_t[f,d,p6,z,t] for d in model.s_dry_groups for t in model.s_pastures)
+    return sum(model.v_nap_consumed[q,s,f,d,p6,z,t] * model.p_dry_mecons_t[f,d,p6,z,t] for d in model.s_dry_groups for t in model.s_dry_pastures_by_p6z[p6,z])
 
 
 def f_pas_methane_me_saved(model,q,s,p6,f,z):
@@ -455,7 +468,8 @@ def f_pas_methane_me_saved(model,q,s,p6,f,z):
     Used in global constraint (con_me). See CorePyomo
     '''
     return sum(sum(sum(model.v_greenpas_ha[q,s,f,g,o,p6,l,z,t] * model.p_methane_me_saved_grnpas[q,g,o,p6,l,z,t] for g in model.s_grazing_int for o in model.s_foo_levels) \
-               + sum(model.v_drypas_consumed[q,s,f,d,p6,z,l,t] * model.p_methane_me_saved_drypas[d,p6,z,t] for d in model.s_dry_groups) for t in model.s_pastures) \
+               + sum(model.v_drypas_consumed[q,s,f,d,p6,z,l,t] * model.p_methane_me_saved_drypas[d,p6,z,t] for d in model.s_dry_groups
+                     if (p6,z,t) in model.s_dry_consumption_p6zt) for t in model.s_pastures) \
                + model.v_poc[q,s,f,p6,l,z] * model.p_methane_me_saved_poc[p6,z] for l in model.s_lmus)
 
 
@@ -465,7 +479,7 @@ def f_nappas_methane_me_saved(model,q,s,p6,f,z):
 
     Used in global constraint (con_me). See CorePyomo
     '''
-    return sum(model.v_nap_consumed[q,s,f,d,p6,z,t] * model.p_methane_me_saved_drypas[d,p6,z,t] for d in model.s_dry_groups for t in model.s_pastures)
+    return sum(model.v_nap_consumed[q,s,f,d,p6,z,t] * model.p_methane_me_saved_drypas[d,p6,z,t] for d in model.s_dry_groups for t in model.s_dry_pastures_by_p6z[p6,z])
 
 
 def f_pas_methane_additive_cost(model,q,s,p7,z):
@@ -477,13 +491,15 @@ def f_pas_methane_additive_cost(model,q,s,p7,z):
     additive_cost_per_kg = model.p_methane_additive_cost
     return sum((sum(sum(model.v_greenpas_ha[q,s,f,g,o,p6,l,z,t] * model.p_cons_grnha_t[q,g,o,p6,l,z,t]
                         for g in model.s_grazing_int for o in model.s_foo_levels)
-                    + sum(model.v_drypas_consumed[q,s,f,d,p6,z,l,t] for d in model.s_dry_groups)
+                    + sum(model.v_drypas_consumed[q,s,f,d,p6,z,l,t] for d in model.s_dry_groups
+                          if (p6,z,t) in model.s_dry_consumption_p6zt)
                     for t in model.s_pastures)
                 + model.v_poc[q,s,f,p6,l,z])
                * 1000 * additive_cost_per_kg * model.p_a_p6_p7[p7,p6,z]
                for f in model.s_feed_pools for p6 in model.s_feed_periods for l in model.s_lmus) \
            + sum(model.v_nap_consumed[q,s,f,d,p6,z,t] * 1000 * additive_cost_per_kg * model.p_a_p6_p7[p7,p6,z]
-                 for f in model.s_feed_pools for d in model.s_dry_groups for p6 in model.s_feed_periods for t in model.s_pastures)
+                 for f in model.s_feed_pools for d in model.s_dry_groups
+                 for p6 in model.s_feed_periods for t in model.s_dry_pastures_by_p6z[p6,z])
 
 ##Vol
 def f_pas_vol(model,q,s,p6,f,z):
@@ -494,7 +510,8 @@ def f_pas_vol(model,q,s,p6,f,z):
     '''
     return sum(sum(model.v_greenpas_ha[q,s,f,g,o,p6,l,z,t] * model.p_volume_grnha[q,f,g,o,p6,l,z,t] for g in model.s_grazing_int for o in model.s_foo_levels for l in model.s_lmus) \
                + sum(sum(model.v_drypas_consumed[q,s,f,d,p6,z,l,t] * model.p_dry_volume_t[f,d,p6,z,t] for l in model.s_lmus) \
-               +         model.v_nap_consumed[q,s,f,d,p6,z,t] * model.p_dry_volume_t[f,d,p6,z,t] for d in model.s_dry_groups) for t in model.s_pastures)\
+               +         model.v_nap_consumed[q,s,f,d,p6,z,t] * model.p_dry_volume_t[f,d,p6,z,t] for d in model.s_dry_groups
+                     if (p6,z,t) in model.s_dry_consumption_p6zt) for t in model.s_pastures)\
            + sum(model.v_poc[q,s,f,p6,l,z] * model.p_poc_vol[f,p6,z] for l in model.s_lmus) #have to sum lmu here again, otherwise other axis will broadcast
 
 
@@ -508,7 +525,8 @@ def f_pas_me2(model,q,s,p6,f,z):
     '''
     return sum(sum(model.v_greenpas_ha[q,s,f,g,o,p6,l,z,t] * model.p_me_cons_grnha[q,f,g,o,p6,l,z,t] for g in model.s_grazing_int for o in model.s_foo_levels for l in model.s_lmus) \
                + sum(sum(model.v_drypas_consumed[q,s,f,d,p6,z,l,t] * model.p_dry_mecons_t[f,d,p6,z,t] for l in model.s_lmus) \
-               +         model.v_nap_consumed[q,s,f,d,p6,z,t] * model.p_dry_mecons_t[f,d,p6,z,t] for d in model.s_dry_groups) for t in model.s_pastures)
+               +         model.v_nap_consumed[q,s,f,d,p6,z,t] * model.p_dry_mecons_t[f,d,p6,z,t] for d in model.s_dry_groups
+                     if (p6,z,t) in model.s_dry_consumption_p6zt) for t in model.s_pastures)
 
 
 def f_pas_emissions(model,q,s,p6,z):
@@ -524,7 +542,7 @@ def f_pas_emissions(model,q,s,p6,z):
                 for o in model.s_foo_levels for l in model.s_lmus)
     dry = sum((sum(model.v_drypas_consumed[q,s,f,d,p6,z,l,t] for l in model.s_lmus)
                + model.v_nap_consumed[q,s,f,d,p6,z,t]) * model.p_co2e_drypas_cons_dp6zt[d,p6,z,t]
-              for f in model.s_feed_pools for t in model.s_pastures for d in model.s_dry_groups)
+              for f in model.s_feed_pools for t in model.s_dry_pastures_by_p6z[p6,z] for d in model.s_dry_groups)
     residue = sum(model.v_phase_change_increase[q,s,p7,z,r,l] * model.p_co2e_pas_residue_v_phase_growth_qp6lrzt[q,p6,l,r,z,t]
                   for p7 in model.s_season_periods if pe.value(model.p_mask_season_p7z[p7,z])
                   for t in model.s_pastures for r in model.s_phases for l in model.s_lmus)

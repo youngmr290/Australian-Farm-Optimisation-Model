@@ -1274,7 +1274,8 @@ def f_mach_params(params,r_vals):
     params['seeding_dep'] = seeding_dep.to_dict()
     params['mach_asset_value'] = mach_asset_value.to_dict()
     params['co2e_fuel_seeding_l'] = total_co2e_fuel_seeding_l.to_dict()
-    params['co2e_fuel_harv'] = total_co2e_fuel_harv
+    # The report uses a one-element array, while Pyomo needs a scalar coefficient.
+    params['co2e_fuel_harv'] = np.asarray(total_co2e_fuel_harv).item()
 
 
     ##create season params

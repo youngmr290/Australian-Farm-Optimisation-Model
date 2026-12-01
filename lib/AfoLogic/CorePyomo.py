@@ -578,7 +578,8 @@ def f_con_link_understory_saltbush_consumption(model):
                    + sum(model.v_greenpas_ha[q, s, f, g, o, p6, l, z, 'understory'] * model.p_volume_grnha[q,f, g, o, p6, l, z, 'understory'] * model.p_sb_selectivity_zp6[z,p6]
                         for g in model.s_grazing_int for o in model.s_foo_levels) \
                    + sum(model.v_drypas_consumed[q, s, f, d, p6, z, l, 'understory'] * model.p_dry_volume_t[f, d, p6, z, 'understory'] * model.p_sb_selectivity_zp6[z,p6]
-                         for d in model.s_dry_groups) == 0
+                         for d in model.s_dry_groups
+                         if (p6,z,'understory') in model.s_dry_consumption_p6zt) == 0
         else:
             return pe.Constraint.Skip
     model.con_link_understory_saltbush_consumption = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_season_types,
