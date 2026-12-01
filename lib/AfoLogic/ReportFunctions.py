@@ -3023,6 +3023,17 @@ def f_emission_summary(lp_vars, r_vals, option=0):
     fuel_sup_emissions_qszp6_fk3 = grain_fed_qszkfp6.unstack([4, 3]).sort_index(axis=1).mul(fuel_sup_emissions_fk3, axis=1)
     fuel_co2e_sup_emissions_qsz = pd.DataFrame(fuel_sup_emissions_qszp6_fk3.unstack([3]).sum(axis=1))
 
+    ##livestock husbandry
+    fuel_co2e_stock_qsz = sum(
+        f_stock_pasture_summary(r_vals, type='stock', prod=prod, na_prod=[0, 1],
+                                weights=weights, keys=keys, arith=arith, index=index, cols=[])
+        for prod, weights, keys, index in (
+            ('co2e_fuel_zg0', 'sire_numbers_qszg0', 'sire_keys_qszg0', [0, 1, 2]),
+            ('co2e_fuel_k2tva1nwziyg1', 'dams_numbers_qsk2tvanwziy1g1', 'dams_keys_qsk2tvanwziy1g1', [0, 1, 8]),
+            ('co2e_fuel_k3k5tvnwziaxyg3', 'offs_numbers_qsk3k5tvnwziaxyg3', 'offs_keys_qsk3k5tvnwziaxyg3', [0, 1, 8]),
+        )
+    )
+
     ##planting and maintaining trees
     type = 'tree'
     prod = 'tree_co2e_fuel'
@@ -3036,7 +3047,7 @@ def f_emission_summary(lp_vars, r_vals, option=0):
 
     total_fuel_co2e_qsz = (fuel_co2e_seeding_qsz + fuel_co2e_contract_seeding_qsz + fuel_co2e_harv_qsz +
                            fuel_co2e_contract_harv_qsz + fuel_co2e_phase_qsz + fuel_co2e_sup_emissions_qsz +
-                           fuel_co2e_tree_emissions)/ 1000 #convert to tonnes. Note it has already been converted to co2e.
+                           fuel_co2e_stock_qsz + fuel_co2e_tree_emissions) / 1000 #convert kg CO2e to tonnes
 
     ##Fertiliser
     type = 'crop'
