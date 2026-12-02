@@ -75,6 +75,7 @@ def coremodel_all(trial_name, model, method, nv, print_debug_output, MP_lp_vars)
     #grain
     f_con_product_transfer(model)
     #cashflow
+    f_con_carbon_levy(model)
     f_con_cashflow(model)
     f_con_totalcap_within(model)
     f_con_totalcap_between(model)
@@ -680,11 +681,87 @@ def f_methane_additive_cost(model,q,s,p7,z):
         return 0
 
 
+def f_stage_emissions_kg(model, q, s, p7, z):
+    """Farm emissions in a season stage, excluding the annual tree contribution."""
+    feed = sum(
+        (suppy.f_sup_emissions(model, q, s, p6, z)
+         + cgzpy.f_grazecrop_emissions(model, q, s, p6, z)
+         + stubpy.f_cropresidue_consumption_emissions(model, q, s, p6, z)
+         + slppy.f_saltbush_emissions(model, q, s, z, p6)
+         + paspy.f_pas_emissions(model, q, s, p6, z)) * model.p_a_p6_p7[p7, p6, z]
+        for p6 in model.s_feed_periods if pe.value(model.p_a_p6_p7[p7, p6, z])
+    )
+    return (feed + stkpy.f_stock_emissions(model, q, s, p7, z)
+            + stubpy.f_cropresidue_production_emissions(model, q, s, p7, z)
+            + phspy.f_rot_emissions(model, q, s, p7, z)
+            + macpy.f_seeding_harv_fuel_emissions(model, q, s, p7, z))
+
+
+def f_annual_tree_emissions_kg(model):
+    return sum(model.v_tree_area_l[l] * model.p_tree_net_co2e_l[l] for l in model.s_lmus)
+
+
+def f_con_carbon_levy(model):
+    """Accumulate annual emissions by outcome and charge only positive net tonnes.
+
+    The cash-flow balance already carries dollar amounts from parent stages into
+    child stages. A flat carbon price could therefore be booked stage by stage.
+    The levy floors the full-year net emissions at zero, so emissions have their
+    own running balance before any dollar amount enters cash flow. This lets
+    removals in one stage offset emissions in another. At year-end, add the
+    annual tree contribution once and book the resulting levy in cash flow.
+    """
+    price = sen.sav['carbon_price']
+    if price == '-':
+        return
+    price_per_tonne = float(price)
+    if not np.isfinite(price_per_tonne) or price_per_tonne < 0:
+        raise ValueError('carbon_price must be a finite nonnegative price in dollars per tonne CO2e')
+    if price_per_tonne == 0:
+        return
+
+    periods = list(model.s_season_periods)
+    first, last = periods[0], periods[-1]
+    previous = dict(zip(periods[1:], periods[:-1]))
+    stages = [(q, s, p7, z) for q, s in model.s_active_qs for p7 in periods
+              for z in model.s_season_types if pe.value(model.p_mask_season_p7z[p7, z])]
+    outcomes = [(q, s, z) for q, s, p7, z in stages if p7 == last]
+    model.s_carbon_levy_stages = pe.Set(dimen=4, initialize=stages)
+    model.s_carbon_levy_outcomes = pe.Set(dimen=3, initialize=outcomes)
+    model.v_cumulative_emissions_kg = pe.Var(model.s_carbon_levy_stages, domain=pe.Reals)
+    model.v_carbon_levy = pe.Var(model.s_carbon_levy_outcomes, domain=pe.NonNegativeReals)
+
+    def accumulate(model, q, s, p7, z):
+        inherited = 0
+        if p7 != first:
+            prev = previous[p7]
+            inherited = sum(
+                model.v_cumulative_emissions_kg[q, s, prev, parent]
+                * model.p_parentz_provwithin_season[prev, parent, z]
+                for parent in model.s_season_types
+                if (q, s, prev, parent) in model.s_carbon_levy_stages
+                and pe.value(model.p_parentz_provwithin_season[prev, parent, z])
+            )
+        return model.v_cumulative_emissions_kg[q, s, p7, z] == (
+            inherited + f_stage_emissions_kg(model, q, s, p7, z)
+        )
+
+    def levy_floor(model, q, s, z):
+        annual_kg = model.v_cumulative_emissions_kg[q, s, last, z] + f_annual_tree_emissions_kg(model)
+        return model.v_carbon_levy[q, s, z] >= price_per_tonne / 1000 * annual_kg
+
+    model.con_cumulative_emissions = pe.Constraint(model.s_carbon_levy_stages, rule=accumulate)
+    model.con_carbon_levy = pe.Constraint(model.s_carbon_levy_outcomes, rule=levy_floor)
+
+
 def f_con_cashflow(model):
     '''
     Tallies all cashflow in each period and transfers to the next period. Season periods exist so that a transfer can
     exist between parent and child seasons.
     '''
+    levy = getattr(model, 'v_carbon_levy', None)
+    p7_end = model.s_season_periods.last()
+
     def cashflow(model,q,s,c1,p7,z9):
         p7_start = list(model.s_season_periods)[0]
         p7_prev = list(model.s_season_periods)[list(model.s_season_periods).index(p7) - 1]  # previous cashperiod - have to convert to a list first because indexing of an ordered set starts at 1
@@ -692,6 +769,7 @@ def f_con_cashflow(model):
             return ((-f1_grain_income(model,q,s,p7,z9,c1) + phspy.f_rotation_cost(model,q,s,p7,z9) + labpy.f_labour_cost(model,q,s,p7,z9)
                     + macpy.f_mach_cost(model,q,s,p7,z9) + suppy.f_sup_feeding_cost(model,q,s,p7,z9) + model.p_overhead_cost[p7,z9] + slppy.f_saltbush_cost(model,q,s,z9,p7)
                     + f_methane_additive_cost(model,q,s,p7,z9)
+                    + (levy[q, s, z9] if levy is not None and p7 == p7_end else 0)
                     - stkpy.f_stock_cashflow(model,q,s,p7,z9,c1) - treepy.f_tree_cashflow(model,p7,z9)
                     - model.v_debit[q,s,c1,p7,z9] + model.v_credit[q,s,c1,p7,z9])
                     + sum((model.v_debit[q,s,c1,p7_prev,z8] - model.v_credit[q,s,c1,p7_prev,z8]) * model.p_parentz_provwithin_season[p7_prev,z8,z9] * ((p7!=p7_start)*1)  #end cashflow doesnot provide start cashflow else unbounded.
@@ -1055,16 +1133,27 @@ def f_objective(model):
 
     ##terminal wealth transfer constraint - combine cashflow with depreciation, MINROE and asset value
     p7_end = list(model.s_season_periods)[-1]
+    # Break ties by penalising nonnegative activities within each model year.
+    # The levy is already charged through cash flow.
+    activities_by_year = {q: [] for q in model.s_sequence_year}
+    levy = getattr(model, 'v_carbon_levy', None)
+    for component in model.component_objects(pe.Var, active=True):
+        if component is levy:
+            continue
+        for idx, activity in component.items():
+            if isinstance(idx, tuple) and idx[0] in activities_by_year:
+                lower = activity.lb
+                if lower is not None and lower >= 0:
+                    activities_by_year[idx[0]].append(activity)
+    activity_total = {q: pe.quicksum(activities) for q, activities in activities_by_year.items()}
+
     def terminal_wealth(model,q,s,z,c1):
-        variables = model.component_objects(pe.Var,active=True) #this has to get called for each constraint (something to do with generator objects)
         if pe.value(model.p_wyear_inc_qs[q,s]):
             return (model.v_terminal_wealth[q,s,z,c1] - model.v_credit[q,s,c1,p7_end,z] + model.v_debit[q,s,c1,p7_end,z] # have to include debit otherwise model selects lots of debit to increase credit, hence can't just maximise credit.
                     + model.v_dep[q,s,p7_end,z] + model.v_minroe[q,s,p7_end,z] + model.v_asset_cost[q,s,p7_end,z]
                     - model.v_tradevalue[q, s, p7_end, z]
-                    # all variables with positive bounds (ie variables that can be negative e.g. terminal_wealth are excluded) put a small neg number into objective. This stop cplex selecting variables that don't contribute to the objective (cplex selects variables to remove slack on constraints).
-                    + 0.00001 * sum(sum(v[idx] for idx in v if idx[0]==q) for v in variables #only sum for given q (this is required for the MP model otherwise the variable bnd on the first year doesnt work because len q affect v_terminal wealth).
-                                       if v._rule_bounds._initializer.val[0] is not None and v._rule_bounds._initializer.val[0]>=0)) ==0 #had to make this == constraint so that the model soved correctly when risk was being used (otherwise there was a few cases where there was slack here ie the solver was not finding optimum)
-        else:                                                                                                  #note; _rule_bounds.val[0] is the lower bound of each variable
+                    + 0.00001 * activity_total[q]) == 0
+        else:
             return pe.Constraint.Skip
     model.con_terminal_wealth = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_season_types, model.s_c1, rule=terminal_wealth,
                                      doc='tallies up terminal wealth so it can be transferred to the utility function.')

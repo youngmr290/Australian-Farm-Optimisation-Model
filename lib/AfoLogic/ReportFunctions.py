@@ -1914,6 +1914,9 @@ def f_profitloss_table(lp_vars, r_vals, option=1):
     idx = pd.IndexSlice
     subtype_rev = ['grain', 'sheep sales', 'wool', 'trees', 'Total Revenue (net of selling costs and freight)']
     subtype_exp = ['crop', 'pasture', 'salt land pasture', 'trees', 'stock husb and infra', 'stock sup', 'stock purchase', 'machinery', 'labour', 'fixed', 'Total expenses']
+    has_carbon_levy = 'v_carbon_levy' in lp_vars
+    if has_carbon_levy:
+        subtype_exp.insert(-1, 'carbon levy')
     subtype_tot = ['1 EBITDA', '2 depreciation', '3 asset value change', '4 profit', '5 opportunity_cost', '6 minRoe', '7 obj'] #numbered to keep them in the correct order
     pnl_rev_index = pd.MultiIndex.from_product([keys_q, keys_s, keys_z, ['Revenue'], subtype_rev], names=['Sequence_year', 'Sequence', 'Season', 'Type', 'Subtype'])
     pnl_exp_index = pd.MultiIndex.from_product([keys_q, keys_s, keys_z, ['Expense'], subtype_exp], names=['Sequence_year', 'Sequence', 'Season', 'Type', 'Subtype'])
@@ -1945,6 +1948,13 @@ def f_profitloss_table(lp_vars, r_vals, option=1):
     pnl.loc[idx[:, :, :, 'Expense', 'machinery'], :] = mach_p7_qsz.T.values
     pnl.loc[idx[:, :, :, 'Expense', 'labour'], :] = labour_p7qsz.reshape(len_p7, -1).T
     pnl.loc[idx[:, :, :, 'Expense', 'fixed'], :] = exp_fix_p7_qsz.T.values
+    if has_carbon_levy:
+        levy_qsz = f_vars2np(lp_vars, 'v_carbon_levy', (keys_q, keys_s, keys_z))
+        levy_index = pnl.loc[idx[:, :, :, 'Expense', 'carbon levy'], :].index.droplevel(['Type', 'Subtype'])
+        pnl.loc[idx[:, :, :, 'Expense', 'carbon levy'], :] = 0.0
+        pnl.loc[idx[:, :, :, 'Expense', 'carbon levy'], keys_p7[-1]] = (
+            pd.Series(levy_qsz.ravel(), index=index_qsz).reindex(levy_index).to_numpy()
+        )
     pnl.loc[idx[:, :, :, 'Expense', 'Total expenses'], :] = pnl.loc[pnl.index.get_level_values(3) == 'Expense'].groupby(axis=0,level=(0,1,2)).sum().values
 
     ##EBITDA

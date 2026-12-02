@@ -10,21 +10,14 @@ import pandas as pd
 import time
 import pyomo.environ as pe
 
+from . import CorePyomo as core
 from . import Functions as fun
 from . import Sensitivity as sen
 from . import UniversalInputs as uinp
 from . import StructuralInputs as sinp
 from . import PropertyInputs as pinp
-from . import PhasePyomo as phspy
-from . import MachPyomo as macpy
 from . import LabourPyomo as labpy
 from . import LabourPhasePyomo as lphspy
-from . import PasturePyomo as paspy
-from . import SupFeedPyomo as suppy
-from . import CropResiduePyomo as stubpy
-from . import StockPyomo as stkpy
-from . import CropGrazingPyomo as cgzpy
-from . import SaltbushPyomo as slppy
 
 
 '''
@@ -984,7 +977,7 @@ def f1_boundarypyomo_local(params, model):
             def emissions(model, q):
                 # Stage probabilities include the probability of reaching each sequence history.
                 # Tree area and its annual emissions are shared across all stages and outcomes.
-                total = sum(model.v_tree_area_l[l] * model.p_tree_net_co2e_l[l] for l in model.s_lmus)
+                total = core.f_annual_tree_emissions_kg(model)
                 for s in model.s_sequence:
                     if not pe.value(model.p_wyear_inc_qs[q, s]):
                         continue
@@ -993,22 +986,7 @@ def f1_boundarypyomo_local(params, model):
                             probability = pe.value(model.p_season_seq_prob_qszp7[q, s, z, p7])
                             if not probability:
                                 continue
-                            feed = sum(
-                                (suppy.f_sup_emissions(model, q, s, p6, z)
-                                 + cgzpy.f_grazecrop_emissions(model, q, s, p6, z)
-                                 + stubpy.f_cropresidue_consumption_emissions(model, q, s, p6, z)
-                                 + slppy.f_saltbush_emissions(model, q, s, z, p6)
-                                 + paspy.f_pas_emissions(model, q, s, p6, z))
-                                * model.p_a_p6_p7[p7, p6, z]
-                                for p6 in model.s_feed_periods
-                                if pe.value(model.p_a_p6_p7[p7, p6, z])
-                            )
-                            total += probability * (
-                                feed + stkpy.f_stock_emissions(model, q, s, p7, z)
-                                + stubpy.f_cropresidue_production_emissions(model, q, s, p7, z)
-                                + phspy.f_rot_emissions(model, q, s, p7, z)
-                                + macpy.f_seeding_harv_fuel_emissions(model, q, s, p7, z)
-                            )
+                            total += probability * core.f_stage_emissions_kg(model, q, s, p7, z)
                 return (None, total, co2e_limit_kg)
 
             model.con_emissions = pe.Constraint(model.s_sequence_year, rule=emissions,
