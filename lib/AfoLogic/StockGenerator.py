@@ -815,7 +815,6 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
     index_g9 = index_g1
     index_g1g = index_g1[:,na]
     index_i = np.arange(len_i)
-    index_ida0e0b0xyg = fun.f_expand(index_i, i_pos)
     index_i9 = index_i
     index_k3k5tva1e1b1nwzida0e0b0xyg3 = fun.f_expand(np.arange(len_k3),k3_pos)
     index_p0 = np.arange(len_p0)
@@ -8177,8 +8176,9 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
         temporary = np.sum(fun.f_slice(o_cfw_ltwadj_tpdams, {w_pos: [0, 1]}) / sfw_p_pa1e1b1nwzida0e0b0xyg1
                            * (a_prevjoining_o_pa1e1b1nwzida0e0b0xyg1 == index_da0e0b0xyg)
                            * period_is_birth_pa1e1b1nwzida0e0b0xyg1, axis=p_pos, keepdims = True)
-        ##dams have an e1 axis, whereas offspring have an e0 axis, swap the e1 into position of e0
+        ##move the dam birth-date and weaning-age axes to the offspring positions
         temporary = np.swapaxes(temporary, e1_pos, e0_pos)
+        temporary = np.swapaxes(temporary, a1_pos, a0_pos)
         ##the b1 axis needs to be transformed into b0 because they are different lengths.
         temporary = np.sum(temporary * (a_b0_b1nwzida0e0b0xyg == index_b0xyg) * (nyatf_b1nwzida0e0b0xyg > 0)
                            , axis=b1_pos, keepdims=True)  #0 for dams with no yatf because for those b1 slices there is no corresponding slice in b0
@@ -8583,7 +8583,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
         wlw10 = o_ffcfw_tpoffs[0, 115, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0]
         wlw11 = o_ffcfw_tpoffs[0, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0]
         wlw12 = o_ffcfw_tpoffs[0, 159, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0]
-        wlw13 = o_ffcfw_tpoffs[0, 159, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0]
+        wlw13 = o_ffcfw_tpoffs[0, 173, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0]
 
         ##Assign the calibration values for each production trait (p)
         ###All traits are assigned but some may not be weighted in the Objective
@@ -8749,7 +8749,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
             logger.debug(f"YCON target {ycon_target} this {ycon} with ({sen.saa['con_p11'][y]})")
             logger.debug(f"A2CON target {a2con_target} this {a2con} with ({sen.saa['con_p11'][h]})")   #A2CON is active at the hogget age stage
             logger.debug(f"ACON target {acon_target} this {acon} with ({sen.saa['con_p11'][a]})")
-            logger.debug(f"3yo={a3con} 4yo={a5con} 5yo={a5con}")
+            logger.debug(f"3yo={a3con} 4yo={a4con} 5yo={a5con}")
             logger.debug(f"YLS target {yls_target} this {yls} with ({sen.saa['ls_p11'][y]})")
             logger.debug(f"A2LS target {a2ls_target} this {a2ls} with ({sen.saa['ls_p11'][h]})")   #A2LS is active at the hogget age stage
             logger.debug(f"ALS target {als_target} this {als} with ({sen.saa['ls_p11'][a]})")
@@ -8833,6 +8833,8 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
             o_trait_values["names"] = [name for name, value in trait_values]
             return None
         else:  #report_lp_traits: stop the trial because the btrt savs aren't applied, so the LP results would be wrong
+            for (name, _), value in zip(trait_values, trait_values_p):
+                print(f"{name}: {value}")
             raise RuntimeError(
                 "Trait values reported (sav['report_trait_values']). The trial is stopped because the btrt con/ls/era savs are not applied")
 
@@ -9671,14 +9673,18 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
     ######################
     # add yatf to dams   #
     ######################
+    if eqn_compare:
+        mei_solid_dam_only_tpdams = o_mei_solid_tpdams  # keep the original array for CompareMU before adding lamb MEI
     ##me and pi
-    o_pi_tpdams *= fun.f_divide(o_mei_solid_tpdams + np.sum(o_mei_solid_tpyatf * gender_propn_xyg, axis=x_pos, keepdims=True),
+    # Start-of-period lamb numbers are per dam and already include the sex proportions.
+    mei_yatf_per_dam = np.sum(o_mei_solid_tpyatf * o_numbers_start_tpyatf, axis=x_pos, keepdims=True)
+    o_pi_tpdams *= fun.f_divide(o_mei_solid_tpdams + mei_yatf_per_dam,
                               o_mei_solid_tpdams, dtype=dtype)  # done before adding yatf mei. This is instead of adding pi yatf with pi dams because some of the potential intake of the yatf is 'used' consuming milk. Doing it via mei keeps the ratio mei_dams/pi_dams the same before and after adding the yatf. This is what we want because it is saying that there is a given energy intake and it needs to be of a certain quality.
-    o_mei_solid_tpdams = o_mei_solid_tpdams + np.sum(o_mei_solid_tpyatf * gender_propn_xyg, axis=x_pos, keepdims=True)
+    o_mei_solid_tpdams = o_mei_solid_tpdams + mei_yatf_per_dam
     ##emissions
-    o_ch4_animal_tpdams = o_ch4_animal_tpdams + np.sum(o_ch4_animal_tpyatf * gender_propn_xyg, axis=x_pos, keepdims=True)
-    o_methane_me_saved_tpdams = o_methane_me_saved_tpdams + np.sum(o_methane_me_saved_tpyatf * gender_propn_xyg, axis=x_pos, keepdims=True)
-    o_n2o_animal_tpdams = o_n2o_animal_tpdams + np.sum(o_n2o_animal_tpyatf * gender_propn_xyg, axis=x_pos, keepdims=True)
+    o_ch4_animal_tpdams = o_ch4_animal_tpdams + np.sum(o_ch4_animal_tpyatf * o_numbers_start_tpyatf, axis=x_pos, keepdims=True)
+    o_methane_me_saved_tpdams = o_methane_me_saved_tpdams + np.sum(o_methane_me_saved_tpyatf * o_numbers_start_tpyatf, axis=x_pos, keepdims=True)
+    o_n2o_animal_tpdams = o_n2o_animal_tpdams + np.sum(o_n2o_animal_tpyatf * o_numbers_start_tpyatf, axis=x_pos, keepdims=True)
 
 
     ############
@@ -10989,8 +10995,10 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
     mask_numbers_prog2offsw8w9_w9 = (index_w3 % step_con_prog2offs) == 0
 
     ###The association between birth time of the progeny and the birth time and lambing opportunity/dam age
-    prior_times_excluded_ida0e0b0xyg = fun.f_expand(np.cumsum(~pinp.sheep['i_mask_i'])[pinp.sheep['i_mask_i']], i_pos)
-    a_i_ida0e0b0xyg2 = (a_i_ida0e0b0xyg2 - prior_times_excluded_ida0e0b0xyg)
+    tol_mask = pinp.sheep['i_mask_i']
+    tol_index_after_mask = np.full(tol_mask.shape, -1, dtype=int)  # excluded destinations match no active i9
+    tol_index_after_mask[tol_mask] = index_i
+    a_i_ida0e0b0xyg2 = tol_index_after_mask[a_i_ida0e0b0xyg2.astype(int)]
 
     ###k2 and k5 associations - keys also used for pyomo sets in the section below
     keys_k2 = np.ravel(sinp.stock['i_k2_idx_dams'])[:len_k2]
@@ -11006,7 +11014,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
           np.sum(npw_tva1e1b1nwzida0e0b0xyg1[...,na,na] * distribution_2prog_va1e1b1nw8zida0e0b0xyg1w9[...,na]
                  * mask_w8vars_va1e1b1nw8zida0e0b0xyg1[...,na,na] * mask_z8var_va1e1b1nwzida0e0b0xyg1[...,na,na] * mask_tvars_k5tva1e1b1nw8zida0e0b0xyg1[...,na,na]
                  * (a_k2cluster_va1e1b1nwzida0e0b0xyg1==index_k5tva1e1b1nwzida0e0b0xyg3 + 2)[...,na,na] #convert e1 and b1 to k5 cluster - using a k5 cluster because progeny don't need all the k2 slices and the relevant ones align between k2 and k5 e.g. 11, 22 etc
-                 * (a_i_ida0e0b0xyg2==index_ida0e0b0xyg)[...,na,na] * (index_ida0e0b0xyg[...,na,na] == index_i9)  #i9 (like w9 & g9) is the lambing time of the destination weaner. If lambing interval is not 12 months then a dam born in July may be giving birth in March and this weaner need to then become a dam replacement in the 'March' flock. Changing lambing time then requires a second i axis in teh parameter.
+                 * (a_i_ida0e0b0xyg2[..., na, na] == index_i9)  # assign each birth opportunity to its destination progeny TOL
                  * (a_k3cluster_da0e0b0xyg3==index_k3k5tva1e1b1nwzida0e0b0xyg3)[...,na,na]
                  , axis=(b1_pos - 2, e1_pos - 2, d_pos -2), keepdims=True)
         , np.sum(numbers_start_d_tva1e1b1nwzida0e0b0xyg1 * (a_k2cluster_va1e1b1nwzida0e0b0xyg1==index_k5tva1e1b1nwzida0e0b0xyg3+2)
@@ -13178,7 +13186,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
             array7_13a = fun.f_slice(r_compare7_q0q2tpdams, {0: [0,None], 1: 13, t_pos: t_slc, p_pos: [0,None], b1_pos: 1}, default=0)
             array7_13b = fun.f_slice(r_compare7_q0q2tpdams, {0: [0,None], 1: 13, t_pos: t_slc, p_pos: [0,None], b1_pos: 2}, default=0)
             array7_13c = fun.f_slice(r_compare7_q0q2tpdams, {0: [0,None], 1: 13, t_pos: t_slc, p_pos: [0,None], b1_pos: 3}, default=0)
-            arrayA = fun.f_slice(o_mei_solid_tpdams, {t_pos: t_slc, p_pos: [0,None], b1_pos: [1,4]}, default=0).T   # b1 axis (dry, single & twin) used in place of q0
+            arrayA = fun.f_slice(mei_solid_dam_only_tpdams, {t_pos: t_slc, p_pos: [0,None], b1_pos: [1,4]}, default=0).T   # b1 axis (dry, single & twin) used in place of q0
             arrayB = fun.f_slice(r_md_solid_tpdams, {t_pos: t_slc, p_pos: [0,None], b1_pos: [1,4]}, default=0).T   # b1 axis (dry, single & twin) used in place of q0
             arrayC = fun.f_slice(nv_tpdams, {t_pos: t_slc, p_pos: [0,None], b1_pos: [1,4]}, default=0).T   # b1 axis (dry, single & twin) used in place of q0
             arrayD = fun.f_slice(r_ebw_tpdams, {t_pos: t_slc, p_pos: [0,None], b1_pos: [1,4]}, default=0).T   # have used (dry, single & twin) in place of q0
@@ -13277,8 +13285,8 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
             # array_calcH = sfun.f1_weight_energy_conversion(fun.f_slice(cg_p_cpoffs, p_slc0, default=0), 2, weight=arrayH)
 
 
-        except: #do not write the trial if any of the variables don't exist
-            print('Error when setting up the variables for saving in Excel - check the variables exist and are sliced appropriately')
+        except Exception:
+            logger.exception('Error preparing data for CompareMU.xlsx')
         else:  #Carry out this code if array was successfully created
             ##comment out either dams or offs because only one can be saved to Excel unless array names and df names are expanded.
             df7_0a = rfun.f_numpy2df(array7_0a, keys_q0p, [1], [0])
