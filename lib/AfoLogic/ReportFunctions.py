@@ -401,7 +401,18 @@ def f_var_reshape(lp_vars, r_vals):
     d_vars['qsz_weighted']['dams_numbers_qsk2tvanwziy1g1'] = dams_numbers_qsk2tvanwziy1g1 * prob_qsz[...,na,na,na,na,na,na,:,na,na,na]
     ###prog
     maskz8_zia0xg2 = r_vals['stock']['maskz8_zia0xg2']
-    prog_numbers_qsk3k5twzia0xg2 = f_vars2np(lp_vars, 'v_prog', r_vals['stock']['prog_keys_qsk3k5twzia0xg2'], maskz8_zia0xg2, z_pos=-5).astype(float)
+    stock_report = r_vals['stock']
+    if 'prog_keys_qsk3k5twzia0xyg2' in stock_report:
+        prog_numbers_by_merit = f_vars2np(lp_vars, 'v_prog', stock_report['prog_keys_qsk3k5twzia0xyg2'],
+                                         maskz8_zia0xg2[..., na, :], z_pos=-6)
+        prog_numbers_qsk3k5twzia0xg2 = prog_numbers_by_merit.sum(axis=-2)
+        # Preserve the existing report axes using the sale value per head across merit groups.
+        sale_value_by_merit = stock_report['salevalue_p7qk3k5twzia0xyg2'][:, :, na, ...]
+        sale_income = (sale_value_by_merit * prog_numbers_by_merit).sum(axis=-2)
+        stock_report['salevalue_p7qsk3k5twzia0xg2'] = fun.f_divide(sale_income, prog_numbers_qsk3k5twzia0xg2)
+    else:
+        prog_numbers_qsk3k5twzia0xg2 = f_vars2np(lp_vars, 'v_prog', stock_report['prog_keys_qsk3k5twzia0xg2'],
+                                               maskz8_zia0xg2, z_pos=-5)
     d_vars['base']['prog_numbers_qsk3k5twzia0xg2'] = prog_numbers_qsk3k5twzia0xg2
     d_vars['qsz_weighted']['prog_numbers_qsk3k5twzia0xg2'] = prog_numbers_qsk3k5twzia0xg2 * prob_qsz[...,na,na,na,na,:,na,na,na,na]
     ###offs
@@ -1333,7 +1344,11 @@ def f_stock_cash_summary(lp_vars, r_vals):
     ##sale income
     salevalue_p7qszg0 = r_vals['stock']['salevalue_p7qzg0'][:,:,na,...] * sire_numbers_qszg0
     salevalue_p7qsk2tva1nwziyg1 = r_vals['stock']['salevalue_p7qk2tva1nwziyg1'][:,:,na,...] * dams_numbers_qsk2tvanwziy1g1
-    salevalue_p7qsk3k5twzia0xg2 = r_vals['stock']['salevalue_p7qk3k5twzia0xg2'][:,:,na,...] * prog_numbers_qsk3k5twzia0xg2
+    if 'salevalue_p7qsk3k5twzia0xg2' in r_vals['stock']:
+        prog_sale_price = r_vals['stock']['salevalue_p7qsk3k5twzia0xg2']
+    else:
+        prog_sale_price = r_vals['stock']['salevalue_p7qk3k5twzia0xg2'][:, :, na, ...]
+    salevalue_p7qsk3k5twzia0xg2 = prog_sale_price * prog_numbers_qsk3k5twzia0xg2
     salevalue_p7qsk3k5tvnwziaxyg3 = r_vals['stock']['salevalue_p7qk3k5tvnwziaxyg3'][:,:,na,...] * offs_numbers_qsk3k5tvnwziaxyg3
 
     ##asset income - used to calculate the change in asset value at the start of season. This is required in the pnl report because sale management can vary across the z axis and then at the start of the season all z get averaged e.g. z0 might retain sheep and z4 might sell. If there is no asset value then z0 will look worse.
@@ -2222,7 +2237,11 @@ def f_stock_pasture_summary(r_vals, build_df=True, keys=None, type=None, index=[
 
     ##initialise prod array from either r_vals or default value (this means you can perform arith with any number - mainly used for pasture when there is no production param)
     if isinstance(prod, str):
-        prod = r_vals[prod]
+        if prod == 'salevalue_p7qk3k5twzia0xg2' and 'salevalue_p7qsk3k5twzia0xg2' in r_vals:
+            prod = r_vals['salevalue_p7qsk3k5twzia0xg2']
+            na_prod = [axis for axis in na_prod if axis != 2]
+        else:
+            prod = r_vals[prod]
     # else:
     #     prod = np.array([prod])     #this was adding another axis if an array was passed in
     ###set prod and weights to 0 if very small number (otherwise it can show up in report when it shouldn't)

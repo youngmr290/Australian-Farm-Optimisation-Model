@@ -466,9 +466,10 @@ def f1_boundarypyomo_local(params, model):
             ###constraint
             def f_prog_upbound(model, q, s, k3, t, x, g2):
                 if pe.value(model.p_wyear_inc_qs[q, s]) and pe.value(model.p_prog_upbound[k3,t,x,g2])<999999:
-                    return sum(model.v_prog[q,s,k3,k5,t,w,z,i,a,x,g2]
+                    return sum(model.v_prog[q,s,k3,k5,t,w,z,i,a,x,y2,g2]
                                for k5 in model.s_k5_birth_offs for a in model.s_wean_times
                                for w in model.s_lw_prog for z in model.s_season_types for i in model.s_tol
+                               for y2 in model.s_gen_merit
                                ) <= model.p_prog_upbound[k3,t,x,g2]
                 else:
                     return pe.Constraint.Skip

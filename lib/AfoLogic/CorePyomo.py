@@ -1371,18 +1371,27 @@ def f_con_MP(model, MP_lp_vars):
                                             model.s_groups_offs, rule=MP_offs_sale_upper,
                                             doc='offs numbers bnd for node 1 in the MP model')
 
-    def MP_prog_bound(model, q, s, k3, k5, t2, z, i, a, x, g2):
+    mp_prog = MP_lp_vars['v_prog']
+    legacy_prog = len(next(iter(mp_prog), ())) == 11
+
+    def MP_prog_bound(model, q, s, k3, k5, t2, z, i, a, x, y2, g2):
         ##bnd the first node in q[0] (this is when farm conditions have changed but management has not changed) (unless only one p7 period because that means the management can change in p7[0])
         ##doesnt need upper and lower because there is no LW bnd for prog.
         if q == 'q0' and len_p7>1 and t2=='t0' and model.p_dvp_is_node1_k3zg2[k3,z,g2]:
-            return (sum(model.v_prog[q,s,k3, k5, t2, w2, z, i, a, x, g2] for w2 in model.s_lw_prog) ==
-                    sum(MP_lp_vars[str('v_prog')]['q0',s,k3, k5, t2, w2, z, i, a, x, g2] for w2 in model.s_lw_prog))
+            if legacy_prog:
+                if y2 != model.s_gen_merit.first():
+                    return pe.Constraint.Skip
+                return (sum(model.v_prog[q,s,k3,k5,t2,w2,z,i,a,x,y,g2]
+                            for w2 in model.s_lw_prog for y in model.s_gen_merit) ==
+                        sum(mp_prog['q0',s,k3,k5,t2,w2,z,i,a,x,g2] for w2 in model.s_lw_prog))
+            return (sum(model.v_prog[q,s,k3,k5,t2,w2,z,i,a,x,y2,g2] for w2 in model.s_lw_prog) ==
+                    sum(mp_prog['q0',s,k3,k5,t2,w2,z,i,a,x,y2,g2] for w2 in model.s_lw_prog))
         else:
             return pe.Constraint.Skip
     model.con_MP_prog_bound = pe.Constraint(model.s_sequence_year, model.s_sequence, model.s_k3_damage_offs,
                                             model.s_k5_birth_offs, model.s_sale_prog,
                                             model.s_season_types, model.s_tol, model.s_wean_times,
-                                            model.s_gender, model.s_groups_prog, rule=MP_prog_bound,
+                                            model.s_gender, model.s_gen_merit, model.s_groups_prog, rule=MP_prog_bound,
                                             doc='prog numbers bnd for node 1 in the MP model')
 
 

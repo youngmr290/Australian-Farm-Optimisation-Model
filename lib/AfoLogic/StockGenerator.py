@@ -11913,8 +11913,8 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
     arrays_c1p7qk2tvanwziyg1 = [keys_c1, keys_p7, keys_q, keys_k2, keys_t1, keys_v1, keys_a, keys_n1, keys_lw1, keys_z, keys_i, keys_y1, keys_g1]
     arrays_c0p7qk2tvanwziyg1 = [keys_c0, keys_p7, keys_q, keys_k2, keys_t1, keys_v1, keys_a, keys_n1, keys_lw1, keys_z, keys_i, keys_y1, keys_g1]
     ###cashflow & wc prog
-    arrays_c1p7qk3k5twzia0xg2 = [keys_c1, keys_p7, keys_q, keys_k3, keys_k5, keys_t2, keys_lw_prog, keys_z, keys_i, keys_a, keys_x, keys_g2]
-    arrays_c0p7qk3k5twzia0xg2 = [keys_c0, keys_p7, keys_q, keys_k3, keys_k5, keys_t2, keys_lw_prog, keys_z, keys_i, keys_a, keys_x, keys_g2]
+    arrays_c1p7qk3k5twzia0xyg2 = [keys_c1, keys_p7, keys_q, keys_k3, keys_k5, keys_t2, keys_lw_prog, keys_z, keys_i, keys_a, keys_x, keys_y1, keys_g2]
+    arrays_c0p7qk3k5twzia0xyg2 = [keys_c0, keys_p7, keys_q, keys_k3, keys_k5, keys_t2, keys_lw_prog, keys_z, keys_i, keys_a, keys_x, keys_y1, keys_g2]
     ###cashflow & wc offs
     arrays_c1p7qk3k5tvnwziaxyg3 = [keys_c1, keys_p7, keys_q, keys_k3, keys_k5, keys_t3, keys_v3, keys_n3, keys_lw3, keys_z, keys_i, keys_a, keys_x, keys_y3, keys_g3]
     arrays_c0p7qk3k5tvnwziaxyg3 = [keys_c0, keys_p7, keys_q, keys_k3, keys_k5, keys_t3, keys_v3, keys_n3, keys_lw3, keys_z, keys_i, keys_a, keys_x, keys_y3, keys_g3]
@@ -12041,7 +12041,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
     ###cashflow - dams
     params['p_cashflow_dams'] = fun.f1_make_pyomo_dict(cashflow_c1p7qk2tva1e1b1nwzida0e0b0xyg1, arrays_c1p7qk2tvanwziyg1)
     ###cashflow - prog - only consists of sale value
-    params['p_cashflow_prog'] = fun.f1_make_pyomo_dict(salevalue_prog_c1p7qk3k5tva1e1b1nwzida0e0b0xyg2, arrays_c1p7qk3k5twzia0xg2)
+    params['p_cashflow_prog'] = fun.f1_make_pyomo_dict(salevalue_prog_c1p7qk3k5tva1e1b1nwzida0e0b0xyg2, arrays_c1p7qk3k5twzia0xyg2)
     ###cashflow - offs
     params['p_cashflow_offs'] = fun.f1_make_pyomo_dict(cashflow_c1p7qk3k5tva1e1b1nwzida0e0b0xyg3, arrays_c1p7qk3k5tvnwziaxyg3)
 
@@ -12051,7 +12051,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
     ###wc - dams
     params['p_wc_dams'] = fun.f1_make_pyomo_dict(wc_c0p7qk2tva1e1b1nwzida0e0b0xyg1, arrays_c0p7qk2tvanwziyg1)
     ###wc - prog - only consists of sale value
-    params['p_wc_prog'] = fun.f1_make_pyomo_dict(salevalue_wc_prog_c0p7qk3k5tva1e1b1nwzida0e0b0xyg2, arrays_c0p7qk3k5twzia0xg2)
+    params['p_wc_prog'] = fun.f1_make_pyomo_dict(salevalue_wc_prog_c0p7qk3k5tva1e1b1nwzida0e0b0xyg2, arrays_c0p7qk3k5twzia0xyg2)
     ###wc - offs
     params['p_wc_offs'] = fun.f1_make_pyomo_dict(wc_c0p7qk3k5tva1e1b1nwzida0e0b0xyg3, arrays_c0p7qk3k5tvnwziaxyg3)
 
@@ -12547,6 +12547,8 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
                                             , keys_z, keys_i, keys_x, keys_y1, keys_g2],'yatf_keys_Tvaebnwzixy1g2')
     fun.f1_make_r_val(r_vals,[keys_q, keys_s, keys_k3, keys_k5, keys_t2, keys_lw_prog, keys_z, keys_i
                                             , keys_a, keys_x, keys_g2],'prog_keys_qsk3k5twzia0xg2')
+    fun.f1_make_r_val(r_vals,[keys_q, keys_s, keys_k3, keys_k5, keys_t2, keys_lw_prog, keys_z, keys_i
+                                            , keys_a, keys_x, keys_y1, keys_g2],'prog_keys_qsk3k5twzia0xyg2')
     fun.f1_make_r_val(r_vals,[keys_q, keys_s, keys_k3, keys_k5, keys_t2, keys_lw_prog, keys_z, keys_i, keys_d
                                             , keys_a, keys_e0, keys_b0, keys_x, keys_y3, keys_g2],'prog_keys_qsk3k5twzida0e0b0xyg2')
     fun.f1_make_r_val(r_vals,[keys_p7, keys_q, keys_s, keys_k3, keys_k5, keys_t2, keys_lw_prog, keys_z, keys_i
@@ -12644,7 +12646,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
     ####p7qg - cashflow
     p7qzg0_shape = len_p7, len_q, len_z, len_g0
     p7qk2tva1nwziyg1_shape = len_p7, len_q, len_k2, len_t1, len_v1, len_a1, len_n1, len_w1, len_z, len_i, len_y1, len_g1
-    p7qk3k5twziaxyg2_shape = len_p7, len_q, len_k3, len_k5, len_t2, len_w_prog, len_z, len_i, len_a1, len_x, len_g2
+    p7qk3k5twziaxyg2_shape = len_p7, len_q, len_k3, len_k5, len_t2, len_w_prog, len_z, len_i, len_a1, len_x, len_y2, len_g2
     p7qk3k5tvnwziaxyg3_shape = len_p7, len_q, len_k3, len_k5, len_t3, len_v3, len_n3, len_w3, len_z, len_i, len_a0, len_x, len_y3, len_g3
 
     ####s7
@@ -12716,7 +12718,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
 
     fun.f1_make_r_val(r_vals,r_salevalue_p7qtva1e1b1nwzida0e0b0xyg0,'salevalue_p7qzg0',mask_z8var_p7tva1e1b1nwzida0e0b0xyg[:,na,...],z_pos, p7qzg0_shape)
     fun.f1_make_r_val(r_vals,r_salevalue_p7qk2tva1e1b1nwzida0e0b0xyg1,'salevalue_p7qk2tva1nwziyg1',mask_z8var_k2tva1e1b1nwzida0e0b0xyg1,z_pos, p7qk2tva1nwziyg1_shape)
-    fun.f1_make_r_val(r_vals,r_salevalue_prog_p7qk3k5tva1e1b1nwzida0e0b0xyg2,'salevalue_p7qk3k5twzia0xg2',mask_z8var_p7tva1e1b1nwzida0e0b0xyg[:,na,na,na,...],z_pos, p7qk3k5twziaxyg2_shape)
+    fun.f1_make_r_val(r_vals,r_salevalue_prog_p7qk3k5tva1e1b1nwzida0e0b0xyg2,'salevalue_p7qk3k5twzia0xyg2',mask_z8var_p7tva1e1b1nwzida0e0b0xyg[:,na,na,na,...],z_pos, p7qk3k5twziaxyg2_shape)
     fun.f1_make_r_val(r_vals,r_salevalue_p7qk3k5tva1e1b1nwzida0e0b0xyg3,'salevalue_p7qk3k5tvnwziaxyg3',mask_z8var_k3k5tva1e1b1nwzida0e0b0xyg3,z_pos, p7qk3k5tvnwziaxyg3_shape)
 
     fun.f1_make_r_val(r_vals,r_woolvalue_p7qtva1e1b1nwzida0e0b0xyg0,'woolvalue_p7qzg0',mask_z8var_p7tva1e1b1nwzida0e0b0xyg[:,na,...],z_pos, p7qzg0_shape)
