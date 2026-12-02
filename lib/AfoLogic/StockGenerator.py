@@ -1606,9 +1606,9 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
     fvp_other_yiu = fvp_other_iu + np.arange(np.ceil(sim_years))[:,na,na] * 364
     fvp_other_yiu = fun.f_sa(fvp_other_yiu, sen.sav['user_fvp_date_offs_yiu'], 5)
     for u in range(n_user_fvp):
-        fvp_other_ya1e1b1nwzida0e0b0xyg = fun.f_expand(fvp_other_yiu[u], left_pos=i_pos, left_pos2=p_pos, right_pos2=i_pos, condition=pinp.sheep['i_mask_i'], axis=i_pos)
-        idx_ya1e1b1nwzida0e0b0xyg = np.searchsorted(date_start_P, fvp_other_ya1e1b1nwzida0e0b0xyg, 'right')-1 #gets the sim period index for the period when season breaks (e.g. break of season fvp starts at the beginning of the sim period when season breaks), side=right so that if the date is already the start of a period it remains in that period.
-        fvp_other_start_ya1e1b1nwzida0e0b0xyg = date_start_P[idx_ya1e1b1nwzida0e0b0xyg] #use P so that it handles cases where look-up date is after the end of the generator (only really an issue for arrays with o, s & d axes but done to all for consistency)
+        fvp_other_ya1e1b1nwzida0e0b0xyg = fun.f_expand(fvp_other_yiu[..., u], left_pos=i_pos, left_pos2=p_pos, right_pos2=i_pos, condition=pinp.sheep['i_mask_i'], axis=i_pos)
+        idx_ya1e1b1nwzida0e0b0xyg = np.searchsorted(offs_date_start_P, fvp_other_ya1e1b1nwzida0e0b0xyg, 'right')-1 #gets the sim period index for the period when season breaks (e.g. break of season fvp starts at the beginning of the sim period when season breaks), side=right so that if the date is already the start of a period it remains in that period.
+        fvp_other_start_ya1e1b1nwzida0e0b0xyg = offs_date_start_P[idx_ya1e1b1nwzida0e0b0xyg] #use P so that it handles cases where look-up date is after the end of the generator (only really an issue for arrays with o, s & d axes but done to all for consistency)
         user_fvp_u[u] = fvp_other_start_ya1e1b1nwzida0e0b0xyg
 
 
@@ -1781,13 +1781,8 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
                           ,offs_date_start_p,other_vtype3,condense_vtype3,step)
 
         ##check season start is same v slice across z axis
-        if np.any(np.logical_and(np.any(dvp_type_va1e1b1nwzida0e0b0xyg3==season_start_vtype1, axis=z_pos), np.logical_not(np.all(dvp_type_va1e1b1nwzida0e0b0xyg3==season_start_vtype1, axis=z_pos)))):
+        if np.any(np.logical_and(np.any(dvp_type_va1e1b1nwzida0e0b0xyg3==season_start_vtype3, axis=z_pos), np.logical_not(np.all(dvp_type_va1e1b1nwzida0e0b0xyg3==season_start_vtype3, axis=z_pos)))):
             raise exc.FVPError('''Offs - Season start is not in the same v slice across all z.''')
-
-        ##check prejoining is same v slice across g and e
-        if np.any(np.logical_and(np.any(dvp_type_va1e1b1nwzida0e0b0xyg3==prejoin_vtype1, axis=(e1_pos,-1)),
-                                 np.logical_not(np.all(dvp_type_va1e1b1nwzida0e0b0xyg3==prejoin_vtype1, axis=(e1_pos,-1))))):
-            raise exc.FVPError('''Offs - Prejoining start is not in the same v slice across all g or e.''')
 
         ##remove clashes (note can only remove type==other)
         duplicate_mask_v = []
@@ -3100,7 +3095,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
     #### The proportions of empty, single, twin & triplet change in the ratio determined by the cut-off coefficients.
     ### doj as fitted by Gav was days from 1 Sep (day 244 of the year) and counting up until the following Sep
     ### The coefficients were converted to day of the year see Calibration1 pg14 with 1 Jan as D0 and negative if earlier.
-    doj_pa1e1b1nwzida0e0b0xygp1 = doy_pa1e1b1nwzida0e0b0xygp1
+    doj_pa1e1b1nwzida0e0b0xygp1 = doy_pa1e1b1nwzida0e0b0xygp1.copy()
     doj_pa1e1b1nwzida0e0b0xygp1[doj_pa1e1b1nwzida0e0b0xygp1 >= 244] -= 364
     doj_pa1e1b1nwzida0e0b0xygp1 = np.clip(doj_pa1e1b1nwzida0e0b0xygp1, -52, 98)
     doj_pa1e1b1nwzida0e0b0xyg1 = np.nanmean(doj_pa1e1b1nwzida0e0b0xygp1, axis = -1)
@@ -3571,8 +3566,8 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
 
     ###offs - adjust fs based on age
     fs_adj_wean_6mo_poffs = sen.saa['feedsupply_adj_offs_p10'][0] * (age_cut_pa1e1b1nwzida0e0b0xyg3 < 180)
-    fs_adj_6mo_12mo_poffs = sen.saa['feedsupply_adj_offs_p10'][1] * np.logical_and(age_cut_pa1e1b1nwzida0e0b0xyg3 > 180, age_cut_pa1e1b1nwzida0e0b0xyg3 < 360)
-    fs_adj_12mo_poffs = sen.saa['feedsupply_adj_offs_p10'][2] * (age_cut_pa1e1b1nwzida0e0b0xyg3 > 360)
+    fs_adj_6mo_12mo_poffs = sen.saa['feedsupply_adj_offs_p10'][1] * np.logical_and(age_cut_pa1e1b1nwzida0e0b0xyg3 >= 180, age_cut_pa1e1b1nwzida0e0b0xyg3 < 360)
+    fs_adj_12mo_poffs = sen.saa['feedsupply_adj_offs_p10'][2] * (age_cut_pa1e1b1nwzida0e0b0xyg3 >= 360)
     ####adjust the fs - use maximum/minimum so to handle if a period is true in multiple period_is_between (don't want to double adjust the fs)
     positive_adjustment_poffs = np.maximum.reduce(np.broadcast_arrays(np.array([0]), fs_adj_wean_6mo_poffs + fs_adj_6mo_12mo_poffs + fs_adj_12mo_poffs))
     negative_adjustment_poffs = np.minimum.reduce(np.broadcast_arrays(np.array([0]), fs_adj_wean_6mo_poffs + fs_adj_6mo_12mo_poffs + fs_adj_12mo_poffs))
@@ -3688,7 +3683,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
             q6g0 = (len_q0, len_6q2, len_t0, len_p, 1, 1, 1, 1, 1, len_z, lensire_i, 1, 1, 1, 1, 1, 1, len_g0)
             q7g0 = (len_q0, len_7q2, len_t0, len_p, 1, 1, 1, 1, 1, len_z, lensire_i, 1, 1, 1, 1, 1, 1, len_g0)
             q8g0 = (len_q0, len_8q2, len_t0, len_p, 1, 1, 1, 1, 1, len_z, lensire_i, 1, 1, 1, 1, 1, 1, len_g0)
-            q9g0 = (len_q0, len_8q2, len_t0, len_p, 1, 1, 1, 1, 1, len_z, lensire_i, 1, 1, 1, 1, 1, 1, len_g0)
+            q9g0 = (len_q0, len_9q2, len_t0, len_p, 1, 1, 1, 1, 1, len_z, lensire_i, 1, 1, 1, 1, 1, 1, len_g0)
             q10g0 = (len_q0, len_10q2, len_t0, len_p, 1, 1, 1, 1, 1, len_z, lensire_i, 1, 1, 1, 1, 1, 1, len_g0)
             q11g0 = (len_q0, len_11q2, len_t0, len_p, 1, 1, 1, 1, 1, len_z, lensire_i, 1, 1, 1, 1, 1, 1, len_g0)
             q12g0 = (len_q0, len_12q2, len_t0, len_p, 1, 1, 1, 1, 1, len_z, lensire_i, 1, 1, 1, 1, 1, 1, len_g0)
@@ -3850,7 +3845,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
         fd_min_start_sire = fd_initial_pa1e1b1nwzida0e0b0xyg0
         fat_start_sire = fat_initial_pa1e1b1nwzida0e0b0xyg0
         muscle_start_sire = muscle_initial_pa1e1b1nwzida0e0b0xyg0
-        viscera_start_sire = muscle_initial_pa1e1b1nwzida0e0b0xyg0
+        viscera_start_sire = viscera_initial_pa1e1b1nwzida0e0b0xyg0
         nw_start_sire = 0 #no dimensions to start
         temp_lc_start_sire = np.array([15.0]) #this is calculated in the chill function, but it is required for the intake function so it is set to 0 for the first period.
         numbers_start_sire = numbers_initial_zida0e0b0xyg0
@@ -3984,17 +3979,19 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
             fl_start_yatf = stubble['i_fl_yatf']
             fd_start_yatf = stubble['i_fd_yatf'] #not used for anything so just use the same one as adult
             foo_lact_ave_start = stubble['i_foo']
-            ###using input proportions for body composition rather than the function because estimate of gutfill for yatf is poor
-            # #todo improve the gut fill calculation for yatf and then calc using f_body_weight().
-            fat_start_yatf = ebw_start_yatf * stubble['i_fat_yatf']
-            muscle_start_yatf = ebw_start_yatf * stubble['i_muscle_yatf']
-            viscera_start_yatf = ebw_start_yatf * stubble['i_viscera_yatf']
 
         ##Calculate the beginning ebw for yatf for either main model or stubble - use srw_female which has averaged p axis.
         ebw_start_yatf = sfun.f1_ffcfw2ebw(cg_cpyatf, cn_cpyatf, ffcfw_start_yatf, srw_female_pa1e1b1nwzida0e0b0xyg2, md_solid_yatf
                                            , eqn_used_g2_q1p[7,0])
         ebw_max_start_yatf = sfun.f1_ffcfw2ebw(cg_cpyatf, cn_cpyatf, ffcfw_max_start_yatf, srw_female_pa1e1b1nwzida0e0b0xyg2, md_solid_yatf
                                                , eqn_used_g2_q1p[7,0])
+
+        if stubble:
+            ###using input proportions for body composition rather than the function because estimate of gutfill for yatf is poor
+            # #todo improve the gut fill calculation for yatf and then calc using f_body_weight().
+            fat_start_yatf = ebw_start_yatf * stubble['i_fat_yatf']
+            muscle_start_yatf = ebw_start_yatf * stubble['i_muscle_yatf']
+            viscera_start_yatf = ebw_start_yatf * stubble['i_viscera_yatf']
 
 
         ######################
@@ -6554,7 +6551,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
                 if (eqn_used or eqn_compare) and active_p_pdams[p]:
                     temp0 = sfun.f_mortality_base_cs(cd_cpdams, cg_cpdams, rc_start_dams, cv_weight_dams, ebg_dams
                                                      , sd_ebg_dams, d_nw_max_pa1e1b1nwzida0e0b0xyg1[p:p+1]
-                                                     , days_period_pa1e1b1nwzida0e0b0xyg1[p:p+1], age_pa1e1b1nwzida0e0b0xyg0[p:p+1], rev_trait_values['dams'][p]
+                                                     , days_period_pa1e1b1nwzida0e0b0xyg1[p:p+1], age_pa1e1b1nwzida0e0b0xyg1[p:p+1], rev_trait_values['dams'][p]
                                                      , sen.sap['mortalityb'], sen.saa['mortalityb'], sen.saa['rev_mortalityb'])
                     if eqn_used:
                         mortality_dams = temp0
@@ -6565,7 +6562,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
                 if (eqn_used or eqn_compare) and active_p_pyatf[p]:
                     temp0 = sfun.f_mortality_base_cs(cd_cpyatf, cg_cpyatf, rc_start_yatf, cv_weight_yatf, ebg_yatf
                                                      , sd_ebg_yatf, d_nw_max_yatf, days_period_pa1e1b1nwzida0e0b0xyg2[p:p+1]
-                                                     , age_pa1e1b1nwzida0e0b0xyg0[p:p+1], rev_trait_values['yatf'][p], sen.sap['mortalityb']
+                                                     , age_pa1e1b1nwzida0e0b0xyg2[p:p+1], rev_trait_values['yatf'][p], sen.sap['mortalityb']
                                                      , sen.saa['mortalityb'], sen.saa['rev_mortalityb'])
                     if eqn_used:
                         mortality_yatf = temp0
@@ -6576,7 +6573,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
                 if (eqn_used or eqn_compare) and active_p_poffs[p]:
                     temp0 = sfun.f_mortality_base_cs(cd_cpoffs, cg_cpoffs, rc_start_offs, cv_weight_offs, ebg_offs
                                                      , sd_ebg_offs, d_nw_max_pa1e1b1nwzida0e0b0xyg3[p:p+1]
-                                                     , days_period_pa1e1b1nwzida0e0b0xyg3[p:p+1], age_pa1e1b1nwzida0e0b0xyg0[p:p+1], rev_trait_values['offs'][p]
+                                                     , days_period_pa1e1b1nwzida0e0b0xyg3[p:p+1], age_cut_pa1e1b1nwzida0e0b0xyg3[p:p+1], rev_trait_values['offs'][p]
                                                      , sen.sap['mortalityb'], sen.saa['mortalityb'], sen.saa['rev_mortalityb'])
                     if eqn_used:
                         mortality_offs = temp0
@@ -6600,7 +6597,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
                 if (eqn_used or eqn_compare) and active_p_pdams[p]:
                     temp0 = sfun.f_mortality_base_mu(cd_cpdams, cg_cpdams, rc_start_dams, cv_weight_dams, ebg_dams
                                                      , sd_ebg_dams, d_nw_max_pa1e1b1nwzida0e0b0xyg1[p:p+1]
-                                                     , days_period_pa1e1b1nwzida0e0b0xyg1[p:p+1], age_pa1e1b1nwzida0e0b0xyg0[p:p+1], rev_trait_values['dams'][p]
+                                                     , days_period_pa1e1b1nwzida0e0b0xyg1[p:p+1], age_pa1e1b1nwzida0e0b0xyg1[p:p+1], rev_trait_values['dams'][p]
                                                      , sen.sap['mortalityb'], sen.saa['mortalityb'], sen.saa['rev_mortalityb'])
                     if eqn_used:
                         mortality_dams = temp0
@@ -6611,7 +6608,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
                 if (eqn_used or eqn_compare) and active_p_pyatf[p]:
                     temp0 = sfun.f_mortality_base_mu(cd_cpyatf, cg_cpyatf, rc_start_yatf, cv_weight_yatf, ebg_yatf
                                                      , sd_ebg_yatf, d_nw_max_yatf, days_period_pa1e1b1nwzida0e0b0xyg2[p:p+1]
-                                                     , age_pa1e1b1nwzida0e0b0xyg0[p:p+1], rev_trait_values['yatf'][p], sen.sap['mortalityb']
+                                                     , age_pa1e1b1nwzida0e0b0xyg2[p:p+1], rev_trait_values['yatf'][p], sen.sap['mortalityb']
                                                      , sen.saa['mortalityb'], sen.saa['rev_mortalityb'])
                     if eqn_used:
                         mortality_yatf = temp0
@@ -6622,7 +6619,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
                 if (eqn_used or eqn_compare) and active_p_poffs[p]:
                     temp0 = sfun.f_mortality_base_mu(cd_cpoffs, cg_cpoffs, rc_start_offs, cv_weight_offs, ebg_offs
                                                      , sd_ebg_offs, d_nw_max_pa1e1b1nwzida0e0b0xyg3[p:p+1]
-                                                     , days_period_pa1e1b1nwzida0e0b0xyg3[p:p+1], age_pa1e1b1nwzida0e0b0xyg0[p:p+1], rev_trait_values['offs'][p]
+                                                     , days_period_pa1e1b1nwzida0e0b0xyg3[p:p+1], age_cut_pa1e1b1nwzida0e0b0xyg3[p:p+1], rev_trait_values['offs'][p]
                                                      , sen.sap['mortalityb'], sen.saa['mortalityb'], sen.saa['rev_mortalityb'])
                     if eqn_used:
                         mortality_offs = temp0
@@ -7124,7 +7121,7 @@ def generator(coefficients_c=[], params={}, r_vals={}, nv={}, pkl_fs_info={}, pk
                 sl_yatf = (fl_yatf - fl_shear_yg2) * cw_cpyatf[15, ...]
                 sl_yatf = sfun.f1_rev_sa(sl_yatf, sen.saa['rev_sl'], age_pa1e1b1nwzida0e0b0xyg2[p:p+1], sa_type=2)
                 ##Staple strength if shorn(end)
-                ss_yatf = fun.f_divide(fd_min_yatf ** 2 , fd_yatf ** 2 * cw_cpyatf[16, ...]) + sen.saa['ss']
+                ss_yatf = fun.f_divide(fd_min_yatf ** 2, fd_yatf ** 2) * cw_cpyatf[16, ...] + sen.saa['ss']
                 ss_yatf = sfun.f1_rev_sa(ss_yatf, sen.saa['rev_ss'], age_pa1e1b1nwzida0e0b0xyg2[p:p+1], sa_type=2)
                 ##Process the SS REV: if SS is not the target trait overwrite trait value with value from the dictionary or update the REV dictionary
                 ss_yatf = sfun.f1_rev_update('ss', ss_yatf, rev_trait_values['yatf'][p])
